@@ -22,6 +22,7 @@ h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
 header{background:var(--band);color:#fff;padding:calc(28px + var(--top)) 0 32px}
 @media (display-mode:standalone),(display-mode:fullscreen){:root{--top:max(env(safe-area-inset-top),59px)}}
 html.sa-app{--top:max(env(safe-area-inset-top),59px)}
+@media(max-width:600px){:root,html.sa-app{--top:max(env(safe-area-inset-top),76px)}}
 body.nohead main{padding-top:calc(14px + var(--top))}
 header h1{font-size:clamp(32px,6vw,52px);font-weight:800}
 header p{margin:8px 0 0;color:#cfe3d8;max-width:62ch}
