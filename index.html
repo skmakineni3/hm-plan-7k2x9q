@@ -88,6 +88,7 @@ td .m{font-size:13px;color:var(--mute)}
 .pc .h{margin:4px 0 0;font-size:13px;color:var(--mute)}
 dialog{border:0;border-radius:16px;padding:22px;max-width:560px;width:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(5,15,10,.55)}
+@media(max-width:600px){dialog[open]{margin-top:calc(var(--top) + 10px);margin-bottom:10px;max-height:calc(100dvh - var(--top) - 20px)}}
 .dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .dhead h3{font-size:26px}
 .dk{margin:0 0 4px;font-weight:700;font-size:14px}
@@ -106,7 +107,12 @@ dialog h4{font:700 16px Archivo,sans-serif;margin:18px 0 8px}
 .rrun h4{margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rstats{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;text-align:center}
 .rstats span{display:block;font-size:13px;color:var(--mute)}.rstats b{display:block;font:700 22px/1.2 Archivo,sans-serif}.rstats small{display:block;font-size:12px;color:var(--mute)}
-.rchart{width:100%;height:auto;display:block;margin-top:8px}
+.rchart{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.rwrap{position:relative;margin-top:8px}
+.rtip{position:absolute;top:-6px;transform:translateX(-50%);background:#e8484a;color:#fff;border-radius:10px;padding:6px 12px;font:700 16px/1.2 Archivo,sans-serif;pointer-events:none;white-space:nowrap;z-index:2}
+.rtip small{display:block;font:500 12px Inter,sans-serif;color:#ffe3e1}
+.rstats input.rin{font:700 22px/1.2 Archivo,sans-serif;width:100%;text-align:center;background:transparent;border:0;border-bottom:1px dashed var(--mute);border-radius:0;color:var(--ink);padding:0;min-height:34px}
+.rstats input.rin:focus-visible{outline:2px solid var(--acc);border-bottom-color:transparent}
 .rchart text{fill:var(--mute);font:11px Inter,sans-serif}.rchart .g{stroke:var(--line);stroke-width:1}
 .zrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:13px}
 .zrow .bar2{height:14px;background:var(--card);border-radius:3px;position:relative}.zrow .bar2 i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
@@ -377,7 +383,7 @@ const ZONES=()=>(srv&&srv.hr&&srv.hr.zones)||DEFZ;
 const hrReal=list=>{let w=0,t=0;for(const r of list)if(r.hr&&r.sec){t+=r.hr*r.sec;w+=r.sec}return w?Math.round(t/w-OFF()):null};
 function P(){const p=state.paces;return{E:p.E,I:p.I,T:p.T,R:p.R,K:p.I+10,S:Math.round((p.E+p.R)/2),O:p.T-15,U:p.T+15,F:p.I-15}}
 const PN={E:'easy',I:'interval',T:'tempo',R:'race',K:'800m/1km',S:'steady',O:'over',U:'under',F:'fast'};
-function parsePace(v){const m=String(v).trim().match(/^(\d{1,2}):([0-5]\d)$/);return m?(+m[1])*60+(+m[2]):null}
+function parsePace(v){v=String(v).trim();const m=v.match(/^(\d{1,2}):([0-5]\d)$/)||v.match(/^(\d{1,2})([0-5]\d)$/);return m?(+m[1])*60+(+m[2]):null}
 
 // ---------- workout recipes ----------
 // Each step: [text, miles or null, pace key or null, effort note]
@@ -542,7 +548,7 @@ function renderPaces(){
 let openId=null;
 // ---------- run details (heart rate chart and zones, from Strava) ----------
 const ZCOL={1:'#8da3b3',2:'#58b05b',3:'#e8c230',4:'#f08a2b',5:'#d9382b'};
-const detFail={};
+const detFail={},CH={};
 async function loadDetail(id){
   srv.details=srv.details||{};if(srv.details[id])return;
   const d=await sget('/activities/'+id);
@@ -557,11 +563,11 @@ async function loadDetail(id){
   persistLocal();
 }
 function runBlock(r,det,single){
-  const off=OFF(),hr=r.hr?r.hr-off:null,mx=det&&det.maxHr?det.maxHr-off:null;
+  const off=OFF(),hr=r.hr?Math.round(r.hr-off):null,mx=det&&det.maxHr?det.maxHr-off:null;
   const cell=(l,v,sub)=>`<div><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
   let h=`<div class="rrun"><h4><span>${single?'Your run':'Run'}</span>${SA?`<button class="ghost sm" data-editrun="${esc(r.id)}">Edit run</button>`:''}</h4><div class="rstats">`+
-    cell('Distance',r2(r.mi)+' mi',r.tm?'treadmill':'')+cell('Avg pace',r.sec?pace(r.mi,r.sec):'–')+cell('Moving time',r.sec?hms(r.sec):'–')+
-    cell('Calories',det&&det.cal?Math.round(det.cal)+' Cal':'–')+cell('Avg heart rate',hr?hr+' bpm':'–',r.hr?`watch shows ${r.hr}`:'')+cell('Max heart rate',mx?mx+' bpm':'–',det&&det.maxHr?`watch shows ${det.maxHr}`:'')+'</div>';
+    (SA&&r.sec?`<div><span>Distance (mi)</span><input class="rin" data-rin="dist" data-id="${esc(r.id)}" inputmode="decimal" value="${r2(r.mi)}" aria-label="Distance in miles, tap to correct"><small>${r.tm?'treadmill · ':''}tap to correct</small></div><div><span>Avg pace (per mile)</span><input class="rin" data-rin="pace" data-id="${esc(r.id)}" inputmode="numeric" value="${mmss(r.sec/r.mi)}" aria-label="Average pace per mile, tap to correct"><small>tap to correct</small></div>`:cell('Distance',r2(r.mi)+' mi',r.tm?'treadmill':'')+cell('Avg pace',r.sec?pace(r.mi,r.sec):'–'))+cell('Moving time',r.sec?hms(r.sec):'–')+
+    cell('Calories',det&&det.cal?Math.round(det.cal)+' Cal':'–')+cell('Avg heart rate',hr?hr+' bpm':'–',r.hr?`watch shows ${Math.round(r.hr)}`:'')+cell('Max heart rate',mx?mx+' bpm':'–',det&&det.maxHr?`watch shows ${det.maxHr}`:'')+'</div>';
   if(det&&det.pts&&det.pts.length>2){
     // heart rate chart: x = distance (scaled from time so a treadmill's wrong watch distance does not matter), y = real bpm
     const W=320,H=170,L=34,B=22,T=8,R=6,vals=det.pts.map(p=>p[1]-off),lo=Math.floor((Math.min(...vals)-4)/10)*10,hi=Math.ceil((Math.max(...vals)+2)/10)*10;
@@ -569,7 +575,8 @@ function runBlock(r,det,single){
     let g='';for(let v=lo;v<=hi;v+=10)g+=`<line class="g" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-4}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
     const stepMi=r.mi>=6?2:r.mi>=2.5?1:0.5;for(let m=stepMi;m<r.mi;m+=stepMi)g+=`<text x="${X(m/r.mi)}" y="${H-6}" text-anchor="middle">${m%1?m.toFixed(1):m} mi</text>`;
     const pts=det.pts.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]-off).toFixed(1)}`);
-    h+=`<h4 style="margin-top:16px">Heart rate</h4><svg class="rchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heart rate over the run, between ${Math.min(...vals)} and ${Math.max(...vals)} bpm">${g}<polygon fill="#e8484a" points="${X(0)},${Y(lo)} ${pts.join(' ')} ${X(1)},${Y(lo)}"/></svg>`;
+    CH[r.id]={pts:det.pts,off,mi:r.mi,W,L,R,T,B,H,lo,hi};
+    h+=`<h4 style="margin-top:16px">Heart rate</h4><div class="rwrap"><div class="rtip" hidden></div><svg class="rchart" data-run="${esc(r.id)}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heart rate over the run, between ${Math.min(...vals)} and ${Math.max(...vals)} bpm. Touch and drag to read a point.">${g}<polygon fill="#e8484a" points="${X(0)},${Y(lo)} ${pts.join(' ')} ${X(1)},${Y(lo)}"/><g class="cur" visibility="hidden"><line stroke="currentColor" stroke-width="1.5" y1="${T}" y2="${H-B}"/><circle r="4.5" fill="currentColor" stroke="#fff" stroke-width="1.5"/></g></svg></div>`;
     // time in each zone, using real heart rate
     const Z=ZONES(),secs=Z.map(()=>0);let tot=0;
     for(const[k,sc]of Object.entries(det.hist)){const real=+k-off;let zi=Z.findIndex(z=>real>=z.min&&(z.max==null||real<=z.max));if(zi<0)zi=real<Z[0].min?0:Z.length-1;secs[zi]+=sc;tot+=sc}
@@ -580,6 +587,36 @@ function runBlock(r,det,single){
   }
   return h+'</div>';
 }
+function chartAt(svg,clientX){
+  const cd=CH[svg.dataset.run];if(!cd)return;
+  const rect=svg.getBoundingClientRect(),x=(clientX-rect.left)/rect.width*cd.W;
+  const f=Math.max(0,Math.min(1,(x-cd.L)/(cd.W-cd.L-cd.R)));
+  let b=cd.pts[0];for(const p of cd.pts)if(Math.abs(p[0]-f)<Math.abs(b[0]-f))b=p;
+  const px=cd.L+b[0]*(cd.W-cd.L-cd.R),bpm=b[1]-cd.off,py=cd.T+(1-(bpm-cd.lo)/(cd.hi-cd.lo))*(cd.H-cd.T-cd.B);
+  const cur=svg.querySelector('.cur');cur.setAttribute('visibility','visible');
+  cur.querySelector('line').setAttribute('x1',px);cur.querySelector('line').setAttribute('x2',px);
+  cur.querySelector('circle').setAttribute('cx',px);cur.querySelector('circle').setAttribute('cy',py);
+  const tip=svg.parentNode.querySelector('.rtip');tip.hidden=false;
+  tip.innerHTML=`${bpm} bpm<small>${r2(b[0]*cd.mi)} mi</small>`;
+  tip.style.left=Math.max(14,Math.min(86,px/cd.W*100))+'%';
+}
+function chartHide(svg){svg.querySelector('.cur').setAttribute('visibility','hidden');svg.parentNode.querySelector('.rtip').hidden=true}
+$('dRuns').addEventListener('pointerdown',e=>{const svg=e.target.closest('.rchart');if(!svg)return;try{svg.setPointerCapture(e.pointerId)}catch(x){}chartAt(svg,e.clientX)});
+$('dRuns').addEventListener('pointermove',e=>{const svg=e.target.closest('.rchart');if(!svg)return;if(e.pointerType==='mouse'||e.buttons)chartAt(svg,e.clientX)});
+$('dRuns').addEventListener('pointerup',e=>{const svg=e.target.closest('.rchart');if(svg&&e.pointerType!=='mouse')setTimeout(()=>chartHide(svg),2500)});
+$('dRuns').addEventListener('pointerleave',e=>{const svg=e.target.closest&&e.target.closest('.rchart');if(svg&&e.pointerType==='mouse')chartHide(svg)},true);
+function saveRunEdit(id,e){
+  if(/^\d+$/.test(id)){srv.runEdits=srv.runEdits||{};srv.runEdits[id]=e}
+  else srv.runs=srv.runs.map(r=>r.id===id?{...r,mi:e.mi,sec:e.sec,hr:e.hr}:r);
+  adopt(srv);persistLocal();render();toast('Run updated');
+}
+$('dRuns').addEventListener('change',e=>{
+  const el=e.target.closest('.rin');if(!el||!SA)return;
+  const r=runs.find(x=>x.id===el.dataset.id);if(!r)return;
+  let mi;if(el.dataset.rin==='dist')mi=parseFloat(el.value);else{const p=parsePace(el.value);mi=p?r.sec/p:NaN}
+  if(!(mi>=0.2&&mi<=40)){toast('Enter distance like 3.6, or pace like 11:45');fillDialog(openId);return}
+  saveRunEdit(r.id,{mi:Math.round(mi*10000)/10000,sec:r.sec,hr:r.hr});
+});
 function fillDialog(id){
   const w=items().find(x=>x.id===id); if(!w)return;
   const rc=recipe(w);
@@ -608,7 +645,7 @@ function fillDialog(id){
   const rl=(byDate()[w.date]||[]);
   if(rl.length&&!w.removed){
     $('dRuns').innerHTML=rl.map(r=>runBlock(r,srv&&srv.details&&srv.details[r.id],rl.length===1)).join('');$('dDone').innerHTML='';
-    if(SA&&sload().refresh)for(const r of rl)if(/^\d+$/.test(r.id)&&!(srv.details||{})[r.id]&&!detFail[r.id]){detFail[r.id]='';loadDetail(r.id).then(()=>{delete detFail[r.id];if(openId===id)fillDialog(id)}).catch(e=>{detFail[r.id]=e.message||'Strava error';if(openId===id)fillDialog(id)})}
+    if(SA&&sload().refresh)for(const r of rl)if(/^\d+$/.test(r.id)&&!(srv.details||{})[r.id]&&!detFail[r.id]){detFail[r.id]='';loadDetail(r.id).then(()=>{delete detFail[r.id];if(openId===id&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dRuns')))fillDialog(id)}).catch(e=>{detFail[r.id]=e.message||'Strava error';if(openId===id)fillDialog(id)})}
   }else $('dRuns').innerHTML='';
   $('dRemove').textContent=w.removed?'Put back in plan':'Remove';
   $('dReset').hidden=w.date===w.orig;
@@ -868,7 +905,7 @@ async function askClaude(prompt){
   if(!r.ok)throw new Error(r.status===401?'Anthropic rejected the API key. Change it in Settings.':(j.error&&j.error.message)||'Claude returned an error ('+r.status+').');
   return(j.content||[]).map(c=>c.text||'').join('');
 }
-const parseDur=v=>{v=String(v).trim();let m=v.match(/^(?:(\d+):)?(\d{1,2}):([0-5]\d)$/);if(m)return(+(m[1]||0))*3600+(+m[2])*60+(+m[3]);m=v.match(/^\d+(\.\d+)?$/);return m?Math.round(+v*60):null};
+const parseDur=v=>{v=String(v).trim();let m=v.match(/^(?:(\d+):)?(\d{1,2}):([0-5]\d)$/);if(m)return(+(m[1]||0))*3600+(+m[2])*60+(+m[3]);m=v.match(/^(\d{1,2})([0-5]\d)$/);if(m&&v.length>=3)return(+m[1])*60+(+m[2]);m=v.match(/^\d+(\.\d+)?$/);return m?Math.round(+v*60):null};
 function openRunDlg(){
   $('runForm').reset();$('rDate').value=today;$('rDate').max=today;$('rErr').textContent='';$('fDist').hidden=false;$('fTpace').hidden=true;
   $('runDlg').showModal();
@@ -1046,7 +1083,7 @@ function norm(a){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))return null;
   const sm=a.summary||a;
   const m=Number(sm.distance||0), sec=Number(sm.moving_time||sm.elapsed_time||0);
-  return{id:String(a.id||''),date:ds,name:String(a.name||'Run'),mi:Math.round(m/1609.344*100)/100,sec,hr:Number(sm.avg_hr||sm.average_heartrate)||null,tmc:!!(a.trainer||(Array.isArray(a.start_latlng)&&!a.start_latlng.length&&Number(a.total_elevation_gain)===0))};
+  return{id:String(a.id||''),date:ds,name:String(a.name||'Run'),mi:Math.round(m/1609.344*100)/100,sec,hr:Math.round(Number(sm.avg_hr||sm.average_heartrate))||null,tmc:!!(a.trainer||(Array.isArray(a.start_latlng)&&!a.start_latlng.length&&Number(a.total_elevation_gain)===0))};
 }
 function parse(r){
   let p=r?.payload;
