@@ -109,8 +109,19 @@ dialog h4{font:700 16px Archivo,sans-serif;margin:18px 0 8px}
 .rstats span{display:block;font-size:13px;color:var(--mute)}.rstats b{display:block;font:700 22px/1.2 Archivo,sans-serif}.rstats small{display:block;font-size:12px;color:var(--mute)}
 .rchart{width:100%;height:auto;display:block;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
 .rwrap{position:relative;margin-top:8px}
-.rtip{position:absolute;top:-6px;transform:translateX(-50%);background:#e8484a;color:#fff;border-radius:10px;padding:6px 12px;font:700 16px/1.2 Archivo,sans-serif;pointer-events:none;white-space:nowrap;z-index:2}
-.rtip small{display:block;font:500 12px Inter,sans-serif;color:#ffe3e1}
+.rtip{position:absolute;top:-8px;transform:translateX(-50%);background:var(--acc);color:#fff;border-radius:10px;padding:5px 11px;font:700 15px/1.2 Archivo,sans-serif;pointer-events:none;white-space:nowrap;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.rtip small{display:block;font:500 11px Inter,sans-serif;color:#ffe0d8}
+.rcard{background:var(--card);border-radius:16px;padding:14px;margin-top:10px}
+.rchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip2{display:inline-flex;align-items:center;gap:7px;background:var(--card);border-radius:999px;padding:4px 13px 4px 4px;font-size:13px;color:var(--mute)}
+.chip2 i{width:26px;height:26px;border-radius:50%;background:var(--line);display:grid;place-items:center;color:var(--ink)}
+.chip2 svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip2 b{color:var(--ink);font-weight:700}
+.chip2.hr i{color:#ff7a7a}.chip2.cal i{color:#ffb35c}
+.split{display:grid;grid-template-columns:46px 1fr 48px 38px;gap:8px;align-items:center;font-size:13px;padding:7px 0;border-top:1px solid var(--line)}
+.split:first-child{border-top:0}.sbar{height:8px;border-radius:4px;background:var(--line);position:relative}.sbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.zstack{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 6px}.zstack i{display:block}
+.zleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}.zleg span{display:inline-flex;align-items:center;gap:5px}.zleg em{width:8px;height:8px;border-radius:50%;display:inline-block}
 .rstats input.rin{font:700 22px/1.2 Archivo,sans-serif;width:100%;text-align:center;background:transparent;border:0;border-bottom:1px dashed var(--mute);border-radius:0;color:var(--ink);padding:0;min-height:34px}
 .rstats input.rin:focus-visible{outline:2px solid var(--acc);border-bottom-color:transparent}
 .rchart text{fill:var(--mute);font:11px Inter,sans-serif}.rchart .g{stroke:var(--line);stroke-width:1}
@@ -550,40 +561,64 @@ let openId=null;
 const ZCOL={1:'#8da3b3',2:'#58b05b',3:'#e8c230',4:'#f08a2b',5:'#d9382b'};
 const detFail={},CH={};
 async function loadDetail(id){
-  srv.details=srv.details||{};if(srv.details[id])return;
+  srv.details=srv.details||{};if(srv.details[id]&&srv.details[id].v===2)return;
   const d=await sget('/activities/'+id);
-  const st=await sget('/activities/'+id+'/streams?keys=time,heartrate&key_by_type=true');
+  const st=await sget('/activities/'+id+'/streams?keys=time,heartrate,distance&key_by_type=true');
   const t=(st.time&&st.time.data)||[],h=(st.heartrate&&st.heartrate.data)||[],n=Math.min(t.length,h.length);
-  const out={maxHr:d.max_heartrate||null,cal:d.calories||null,pts:[],hist:{}};
+  const dd=(st.distance&&st.distance.data)||[],dTot=dd.length>=n?dd[n-1]:0;
+  const out={v:2,maxHr:d.max_heartrate||null,cal:d.calories||null,pts:[],hist:{}};
   if(n>2){const tot=t[n-1]||1,step=Math.max(1,Math.floor(n/100));
-    for(let i=0;i<n;i+=step)out.pts.push([Math.round(t[i]/tot*1000)/1000,Math.round(h[i])]);
+    for(let i=0;i<n;i+=step)out.pts.push([Math.round(t[i]/tot*1000)/1000,Math.round(h[i]),dTot?Math.round(dd[i]/dTot*1000)/1000:Math.round(t[i]/tot*1000)/1000]);
     for(let i=0;i<n-1;i++){const dt=Math.min(t[i+1]-t[i],10),k=Math.round(h[i]);out.hist[k]=(out.hist[k]||0)+dt}}
   srv.details[id]=out;
   const ks=Object.keys(srv.details);if(ks.length>60)for(const k of ks.slice(0,ks.length-60))delete srv.details[k];
   persistLocal();
 }
+const zoneCol=v=>{const Z=ZONES();const z=Z.find(z=>v>=z.min&&(z.max==null||v<=z.max))||(v<Z[0].min?Z[0]:Z[Z.length-1]);return ZCOL[z.z]||'#888'};
+const ICON={time:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',hr:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',max:'<path d="M5 16l5-5 3 3 6-7M15 7h4v4"/>',cal:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>'};
+function splitsOf(pts,useD,mi,sec,off){
+  const xs=pts.map(p=>useD?p[2]:p[0]),ts=pts.map(p=>p[0]);
+  const tAt=f=>{if(f<=0)return 0;if(f>=1)return 1;if(f<=xs[0])return ts[0]*f/(xs[0]||1);for(let i=1;i<xs.length;i++)if(f<=xs[i]){const a=xs[i-1],b=xs[i];return b===a?ts[i]:ts[i-1]+(f-a)/(b-a)*(ts[i]-ts[i-1])}{const i=xs.length-1,a=xs[i],b=1;return b===a?1:ts[i]+(f-a)/(b-a)*(1-ts[i])}};
+  const out=[],n=Math.max(1,Math.ceil(mi-0.05));
+  for(let k=0;k<n;k++){
+    const a=k/mi,b=k===n-1?1:(k+1)/mi,miles=(b-a)*mi,t=(tAt(b)-tAt(a))*sec;
+    const bp=pts.filter(p=>{const x=useD?p[2]:p[0];return x>=a&&x<=b}).map(p=>p[1]);
+    out.push({label:miles<0.95?miles.toFixed(2):'Mi '+(k+1),pace:t/miles,hr:bp.length?Math.round(bp.reduce((x,y)=>x+y,0)/bp.length-off):null});
+  }
+  return out;
+}
 function runBlock(r,det,single){
-  const off=OFF(),hr=r.hr?Math.round(r.hr-off):null,mx=det&&det.maxHr?det.maxHr-off:null;
-  const cell=(l,v,sub)=>`<div><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
-  let h=`<div class="rrun"><h4><span>${single?'Your run':'Run'}</span>${SA?`<button class="ghost sm" data-editrun="${esc(r.id)}">Edit run</button>`:''}</h4><div class="rstats">`+
-    (SA&&r.sec?`<div><span>Distance (mi)</span><input class="rin" data-rin="dist" data-id="${esc(r.id)}" inputmode="decimal" value="${r2(r.mi)}" aria-label="Distance in miles, tap to correct"><small>${r.tm?'treadmill · ':''}tap to correct</small></div><div><span>Avg pace (per mile)</span><input class="rin" data-rin="pace" data-id="${esc(r.id)}" inputmode="numeric" value="${mmss(r.sec/r.mi)}" aria-label="Average pace per mile, tap to correct"><small>tap to correct</small></div>`:cell('Distance',r2(r.mi)+' mi',r.tm?'treadmill':'')+cell('Avg pace',r.sec?pace(r.mi,r.sec):'–'))+cell('Moving time',r.sec?hms(r.sec):'–')+
-    cell('Calories',det&&det.cal?Math.round(det.cal)+' Cal':'–')+cell('Avg heart rate',hr?hr+' bpm':'–',r.hr?`watch shows ${Math.round(r.hr)}`:'')+cell('Max heart rate',mx?mx+' bpm':'–',det&&det.maxHr?`watch shows ${det.maxHr}`:'')+'</div>';
+  const off=OFF(),hr=r.hr?Math.round(r.hr-off):null,mx=det&&det.maxHr?Math.round(det.maxHr-off):null;
+  const chip=(k,v,l,t)=>`<span class="chip2 ${k}" title="${esc(t||'')}"><i><svg viewBox="0 0 24 24">${ICON[k]}</svg></i><b>${v}</b>${l?' '+l:''}</span>`;
+  let h=`<div class="rrun"><h4><span>${single?'Your run':'Run'}</span>${SA?`<button class="ghost sm" data-editrun="${esc(r.id)}">Edit run</button>`:''}</h4>`;
+  h+=SA&&r.sec
+    ?`<div class="rcard"><div class="rstats"><div><span>Distance (mi)</span><input class="rin" data-rin="dist" data-id="${esc(r.id)}" inputmode="decimal" value="${r2(r.mi)}" aria-label="Distance in miles, tap to correct"><small>${r.tm?'treadmill · ':''}tap to correct</small></div><div><span>Avg pace (per mile)</span><input class="rin" data-rin="pace" data-id="${esc(r.id)}" inputmode="numeric" value="${mmss(r.sec/r.mi)}" aria-label="Average pace per mile, tap to correct"><small>tap to correct</small></div></div></div>`
+    :`<div class="rcard"><div class="rstats"><div><span>Distance</span><b>${r2(r.mi)} mi</b></div><div><span>Avg pace</span><b>${r.sec?pace(r.mi,r.sec):'–'}</b></div></div></div>`;
+  h+='<div class="rchips">'+chip('time',r.sec?hms(r.sec):'–','')+chip('hr',hr||'–','avg',r.hr?`Your watch shows ${Math.round(r.hr)}`:'')+chip('max',mx||'–','max',det&&det.maxHr?`Your watch shows ${det.maxHr}`:'')+chip('cal',det&&det.cal?Math.round(det.cal):'–','Cal')+'</div>';
+  if(r.hr)h+=`<p class="rnote">Heart rates are shown with your watch's ${off} bpm error removed.</p>`;
   if(det&&det.pts&&det.pts.length>2){
-    // heart rate chart: x = distance (scaled from time so a treadmill's wrong watch distance does not matter), y = real bpm
+    const useD=!(r.tm||r.tmc)&&det.pts[0].length>2,xf=p=>useD?p[2]:p[0];
     const W=320,H=170,L=34,B=22,T=8,R=6,vals=det.pts.map(p=>p[1]-off),lo=Math.floor((Math.min(...vals)-4)/10)*10,hi=Math.ceil((Math.max(...vals)+2)/10)*10;
     const X=f=>L+f*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
     let g='';for(let v=lo;v<=hi;v+=10)g+=`<line class="g" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-4}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
     const stepMi=r.mi>=6?2:r.mi>=2.5?1:0.5;for(let m=stepMi;m<r.mi;m+=stepMi)g+=`<text x="${X(m/r.mi)}" y="${H-6}" text-anchor="middle">${m%1?m.toFixed(1):m} mi</text>`;
-    const pts=det.pts.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]-off).toFixed(1)}`);
-    CH[r.id]={pts:det.pts,off,mi:r.mi,W,L,R,T,B,H,lo,hi};
-    h+=`<h4 style="margin-top:16px">Heart rate</h4><div class="rwrap"><div class="rtip" hidden></div><svg class="rchart" data-run="${esc(r.id)}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heart rate over the run, between ${Math.min(...vals)} and ${Math.max(...vals)} bpm. Touch and drag to read a point.">${g}<polygon fill="#e8484a" points="${X(0)},${Y(lo)} ${pts.join(' ')} ${X(1)},${Y(lo)}"/><g class="cur" visibility="hidden"><line stroke="currentColor" stroke-width="1.5" y1="${T}" y2="${H-B}"/><circle r="4.5" fill="currentColor" stroke="#fff" stroke-width="1.5"/></g></svg></div>`;
-    // time in each zone, using real heart rate
+    let seg='';for(let i=0;i<det.pts.length-1;i++){const p=det.pts[i],q=det.pts[i+1];seg+=`<path d="M${X(xf(p)).toFixed(1)} ${Y(p[1]-off).toFixed(1)}L${X(xf(q)).toFixed(1)} ${Y(q[1]-off).toFixed(1)}" stroke="${zoneCol(p[1]-off)}" stroke-width="3" fill="none" stroke-linecap="round"/>`}
+    CH[r.id]={pts:det.pts,off,mi:r.mi,W,L,R,T,B,H,lo,hi,useD};
+    h+=`<h4 style="margin-top:18px">Heart rate <small style="font-weight:500;color:var(--mute);font-size:12px">touch to read</small></h4><div class="rcard rwrap" style="margin-top:0"><div class="rtip" hidden></div><svg class="rchart" data-run="${esc(r.id)}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heart rate over the run, between ${Math.min(...vals)} and ${Math.max(...vals)} bpm. Touch and drag to read a point.">${g}${seg}<g class="cur" visibility="hidden"><line stroke="currentColor" stroke-width="1.5" y1="${T}" y2="${H-B}"/><circle r="4.5" fill="#fff" stroke="currentColor" stroke-width="2"/></g></svg></div>`;
+    const sp=r.sec?splitsOf(det.pts,useD,r.mi,r.sec,off):[];
+    if(sp.length){
+      const pc=sp.map(x=>x.pace),mn=Math.min(...pc),mxp=Math.max(...pc);
+      h+=`<h4 style="margin-top:18px">Mile splits <small style="font-weight:500;color:var(--mute);font-size:12px">pace · avg heart rate</small></h4><div class="rcard" style="padding:4px 14px;margin-top:0">`+
+        sp.map(x=>`<div class="split"><span>${x.label}</span><div class="sbar"><i style="width:${mxp>mn?100-(x.pace-mn)/(mxp-mn)*30:90}%;background:${x.hr!=null?zoneCol(x.hr):'var(--mute)'}"></i></div><span>${mmss(x.pace)}</span><b style="color:${x.hr!=null?zoneCol(x.hr):'inherit'}">${x.hr??'–'}</b></div>`).join('')+'</div>';
+      const a=sp[0].hr,z=sp[sp.length-1].hr;
+      h+=`<p class="rnote">${a!=null&&z!=null&&Math.abs(z-a)>=4?`Heart rate ${z>a?'crept up':'came down'} ${Math.abs(z-a)} bpm from the first mile to the last.`:'Heart rate held steady through the run.'}${useD?'':' Treadmill splits assume a steady pace.'}</p>`;
+    }
+    // time in zones (real heart rate)
     const Z=ZONES(),secs=Z.map(()=>0);let tot=0;
     for(const[k,sc]of Object.entries(det.hist)){const real=+k-off;let zi=Z.findIndex(z=>real>=z.min&&(z.max==null||real<=z.max));if(zi<0)zi=real<Z[0].min?0:Z.length-1;secs[zi]+=sc;tot+=sc}
-    if(tot){const mxs=Math.max(...secs);
-      h+=`<h4 style="margin-top:16px">Heart rate zones</h4>`+Z.map((z,i)=>({z,i})).reverse().map(({z,i})=>`<div class="zrow"><b>Z${z.z}</b><div class="bar2"><i style="width:${secs[i]/mxs*100}%;background:${ZCOL[z.z]||'#888'}"></i></div><span>${Math.round(secs[i]/tot*100)}% · ${hms(secs[i])}<br><em>${z.max==null?'> '+(z.min-1):z.min===0?'< '+(z.max+1):z.min+'–'+z.max} bpm</em></span></div>`).join('')}
+    if(tot)h+=`<h4 style="margin-top:18px">Time in zones</h4><div class="zstack">${Z.map((z,i)=>secs[i]?`<i style="width:${secs[i]/tot*100}%;background:${ZCOL[z.z]||'#888'}"></i>`:'').join('')}</div><div class="zleg">${Z.map((z,i)=>({z,i})).filter(o=>secs[o.i]/tot>=0.01).reverse().map(({z,i})=>`<span><em style="background:${ZCOL[z.z]||'#888'}"></em>${esc(z.name||'Z'+z.z)} ${Math.round(secs[i]/tot*100)}% · ${hms(secs[i])}</span>`).join('')}</div>`;
   }else if(SA&&/^\d+$/.test(r.id)){
-    h+=detFail[r.id]?`<p class="rnote">Could not load the heart rate chart: ${esc(detFail[r.id])}</p>`:sload().refresh?'<p class="rnote">Loading heart rate from Strava…</p>':'<p class="rnote">Connect Strava in Settings to see the heart rate chart and zones.</p>';
+    h+=detFail[r.id]?`<p class="rnote">Could not load the heart rate chart: ${esc(detFail[r.id])}</p>`:sload().refresh?'<p class="rnote">Loading heart rate from Strava…</p>':'<p class="rnote">Connect Strava in Settings to see the heart rate chart and splits.</p>';
   }
   return h+'</div>';
 }
@@ -591,13 +626,14 @@ function chartAt(svg,clientX){
   const cd=CH[svg.dataset.run];if(!cd)return;
   const rect=svg.getBoundingClientRect(),x=(clientX-rect.left)/rect.width*cd.W;
   const f=Math.max(0,Math.min(1,(x-cd.L)/(cd.W-cd.L-cd.R)));
-  let b=cd.pts[0];for(const p of cd.pts)if(Math.abs(p[0]-f)<Math.abs(b[0]-f))b=p;
-  const px=cd.L+b[0]*(cd.W-cd.L-cd.R),bpm=b[1]-cd.off,py=cd.T+(1-(bpm-cd.lo)/(cd.hi-cd.lo))*(cd.H-cd.T-cd.B);
+  const fx=p=>cd.useD?p[2]:p[0];
+  let b=cd.pts[0];for(const p of cd.pts)if(Math.abs(fx(p)-f)<Math.abs(fx(b)-f))b=p;
+  const px=cd.L+fx(b)*(cd.W-cd.L-cd.R),bpm=b[1]-cd.off,py=cd.T+(1-(bpm-cd.lo)/(cd.hi-cd.lo))*(cd.H-cd.T-cd.B);
   const cur=svg.querySelector('.cur');cur.setAttribute('visibility','visible');
   cur.querySelector('line').setAttribute('x1',px);cur.querySelector('line').setAttribute('x2',px);
-  cur.querySelector('circle').setAttribute('cx',px);cur.querySelector('circle').setAttribute('cy',py);
+  cur.querySelector('circle').setAttribute('cx',px);cur.querySelector('circle').setAttribute('cy',py);cur.querySelector('circle').setAttribute('stroke',zoneCol(bpm));cur.querySelector('line').setAttribute('stroke',zoneCol(bpm));
   const tip=svg.parentNode.querySelector('.rtip');tip.hidden=false;
-  tip.innerHTML=`${bpm} bpm<small>${r2(b[0]*cd.mi)} mi</small>`;
+  tip.innerHTML=`${bpm} bpm<small>${r2(fx(b)*cd.mi)} mi</small>`;
   tip.style.left=Math.max(14,Math.min(86,px/cd.W*100))+'%';
 }
 function chartHide(svg){svg.querySelector('.cur').setAttribute('visibility','hidden');svg.parentNode.querySelector('.rtip').hidden=true}
@@ -645,7 +681,7 @@ function fillDialog(id){
   const rl=(byDate()[w.date]||[]);
   if(rl.length&&!w.removed){
     $('dRuns').innerHTML=rl.map(r=>runBlock(r,srv&&srv.details&&srv.details[r.id],rl.length===1)).join('');$('dDone').innerHTML='';
-    if(SA&&sload().refresh)for(const r of rl)if(/^\d+$/.test(r.id)&&!(srv.details||{})[r.id]&&!detFail[r.id]){detFail[r.id]='';loadDetail(r.id).then(()=>{delete detFail[r.id];if(openId===id&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dRuns')))fillDialog(id)}).catch(e=>{detFail[r.id]=e.message||'Strava error';if(openId===id)fillDialog(id)})}
+    if(SA&&sload().refresh)for(const r of rl)if(/^\d+$/.test(r.id)&&!((srv.details||{})[r.id]&&srv.details[r.id].v===2)&&!detFail[r.id]){detFail[r.id]='';loadDetail(r.id).then(()=>{delete detFail[r.id];if(openId===id&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dRuns')))fillDialog(id)}).catch(e=>{detFail[r.id]=e.message||'Strava error';if(openId===id)fillDialog(id)})}
   }else $('dRuns').innerHTML='';
   $('dRemove').textContent=w.removed?'Put back in plan':'Remove';
   $('dReset').hidden=w.date===w.orig;
