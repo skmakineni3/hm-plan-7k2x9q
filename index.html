@@ -12,14 +12,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1412);--ink:light-dark(#101413,#eef2ef);--mute:light-dark(#5d6763,#9aa6a1);--line:light-dark(#e4e8e6,#26302c);--card:light-dark(#f4f6f5,#182019);--band:light-dark(#123b2c,#0b2a1f);--acc:#ff5a36;--ok:#1f9d55;--part:#e7a10b;--miss:#d6453a;
+:root{--top:env(safe-area-inset-top);color-scheme:light dark;--bg:light-dark(#ffffff,#0f1412);--ink:light-dark(#101413,#eef2ef);--mute:light-dark(#5d6763,#9aa6a1);--line:light-dark(#e4e8e6,#26302c);--card:light-dark(#f4f6f5,#182019);--band:light-dark(#123b2c,#0b2a1f);--acc:#ff5a36;--ok:#1f9d55;--part:#e7a10b;--miss:#d6453a;
 --easy:#7cc23a;--long:#7b4bc4;--tempo:#f39a1c;--int:#e2412f;--hill:#2f6b3c;--race:#ff5a36}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{background:var(--band);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 0 32px}
+header{background:var(--band);color:#fff;padding:calc(28px + var(--top)) 0 32px}
+@media (display-mode:standalone){:root{--top:max(env(safe-area-inset-top),50px)}}
+body.nohead main{padding-top:calc(14px + var(--top))}
 header h1{font-size:clamp(32px,6vw,52px);font-weight:800}
 header p{margin:8px 0 0;color:#cfe3d8;max-width:62ch}
 .stats{display:flex;flex-wrap:wrap;gap:28px;margin-top:22px}
@@ -150,7 +152,7 @@ body{padding-bottom:calc(68px + 20px + env(safe-area-inset-bottom))}
 .page{display:none}.page.on{display:block}
 .empty{color:var(--mute);font-size:14px;margin:6px 0}
 nav#nav{position:fixed;left:0;right:0;bottom:0;height:calc(68px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
-nav#nav .in{max-width:640px;margin:0 auto;height:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+nav#nav .in{max-width:640px;margin:0 auto;height:100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 nav#nav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font:600 12px Inter,sans-serif;position:relative}
 nav#nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav#nav button[aria-current=page]{color:var(--acc)}
@@ -178,13 +180,13 @@ button[hidden],[hidden]{display:none!important}
 .chatbar input:focus-visible{outline:2px solid var(--acc)}
 .chatbar button{min-height:44px;padding:0 20px}.chatbar button:disabled{opacity:.5}
 .fld{display:grid;gap:4px;margin:12px 0}
-.fld label,#runDlg summary{font-weight:600;font-size:14px}
+.fld label,#runDlg summary,#editDlg label{font-weight:600;font-size:14px}
 .fld small{color:var(--mute);font-size:13px}
 .fld input,.fld select,#dataBox input[type=number],#keyBox input,#pasteBox{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
 #pasteBox{padding:10px 12px;min-height:90px}
-#runDlg h3{font-size:22px;margin-bottom:4px}
-#runDlg .row{display:flex;gap:10px;align-items:center;margin-top:16px}
-#runDlg .err,#keyBox .err{color:var(--miss);font-size:14px;min-height:20px;margin:8px 0 0}
+#runDlg h3,#editDlg h3{font-size:22px;margin-bottom:4px}
+#runDlg .row,#editDlg .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+#runDlg .err,#editDlg .err,#keyBox .err{color:var(--miss);font-size:14px;min-height:20px;margin:8px 0 0}
 #dataBox{margin-top:30px}
 #dataBox .card,#keyBox{background:var(--card);border-radius:14px;padding:16px 18px;margin:10px 0}
 #dataBox p,#keyBox p{margin:4px 0 10px;color:var(--mute);font-size:14px}
@@ -192,7 +194,7 @@ button[hidden],[hidden]{display:none!important}
 #dataBox button.ghost,#keyBox button.ghost{color:var(--ink);border-color:var(--line)}
 .runrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
 .runrow:first-of-type{border-top:0}
-#cbBox{position:fixed;inset:0;background:var(--bg);z-index:40;padding:calc(28px + env(safe-area-inset-top)) 20px 20px;overflow:auto}#cbBox .row{display:flex;gap:10px;margin-top:14px}
+#cbBox{position:fixed;inset:0;background:var(--bg);z-index:40;padding:calc(28px + var(--top)) 20px 20px;overflow:auto}#cbBox .row{display:flex;gap:10px;margin-top:14px}
 ol.how{padding-left:20px;font-size:14px;color:var(--mute)}.tmin{width:6.5em!important;min-height:40px!important}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw}
 </style>
@@ -215,12 +217,11 @@ ol.how{padding-left:20px;font-size:14px;color:var(--mute)}.tmin{width:6.5em!impo
     <h2>Your paces</h2>
     <div class="paces" id="paceGrid"></div>
     <p class="sub" id="saveNote"></p>
-    <h2 style="margin-top:26px">Heart rate zones</h2>
-    <div id="zoneBox"></div>
+  </section>
+
+  <section class="page" id="p-settings">
+    <h2>Settings</h2>
     <div id="dataBox" hidden>
-      <h2>Data on this phone</h2>
-      <div class="card"><b>Your runs</b><p>Add runs with Log a run at the top of the Plan page.</p><div id="myRuns"></div></div>
-      <div class="card"><b>Heart rate watch error</b><p>How many bpm your watch reads above your real heart rate (0 for an accurate watch).</p><div class="fld"><input id="offIn" type="number" inputmode="numeric" min="0" max="30" aria-label="Watch reads high by, bpm"></div></div>
       <div class="card" id="stravaCard"><b>Strava</b><p id="stravaState"></p>
         <details id="stravaSetup"><summary>Set up (one time)</summary>
           <ol class="how"><li>On a computer or in Safari, open strava.com/settings/api and create an app. Any name and website will do.</li>
@@ -232,13 +233,15 @@ ol.how{padding-left:20px;font-size:14px;color:var(--mute)}.tmin{width:6.5em!impo
         <div id="sCodeBox" hidden><div class="fld"><label for="sCode">Code from Strava</label><input id="sCode" autocomplete="off" placeholder="Paste the code or the whole address"></div><div class="btns"><button id="sCodeBtn" class="sm">Finish connecting</button></div></div>
         <div class="btns" id="sBtns" style="margin-top:10px"><button id="sSync" class="sm">Sync now</button><button id="sDisc" class="ghost sm">Disconnect</button></div>
         <p id="sMsg" role="status"></p></div>
-      <div class="card" id="tmCard" hidden><b>Treadmill runs?</b><p>These Strava runs look like treadmill runs (no GPS). The watch distance is wrong on a treadmill, so enter the pace you set on the machine.</p><div id="tmList"></div></div>
+      <div class="card" id="tmCard" hidden><b>Treadmill runs?</b><p>These Strava runs look like treadmill runs (no GPS). The watch distance is wrong on a treadmill, so enter the pace you set on the machine, or use Edit under Your runs to set the exact distance and speed.</p><div id="tmList"></div></div>
+      <div class="card"><b>Your runs</b><p>Tap Edit to correct a run's distance, speed, time or heart rate, for example after a treadmill run. Edits to Strava runs are kept when you sync.</p><div id="myRuns"></div></div>
+      <div class="card"><b>Heart rate watch error</b><p>How many bpm your watch reads above your real heart rate (0 for an accurate watch).</p><div class="fld"><input id="offIn" type="number" inputmode="numeric" min="0" max="30" aria-label="Watch reads high by, bpm"></div></div>
+      <div class="card"><b>Assistant key</b><p id="keyState"></p><div class="btns"><button id="keyChange" class="ghost sm">Change key</button><button id="keyRemove" class="ghost sm">Remove key</button></div></div>
       <div class="card"><b>Backup</b><p>Everything lives only on this phone. Save a backup file now and then, and use Import to restore it or to bring in your data from your computer.</p>
         <div class="btns"><button id="expBtn" class="ghost sm">Export backup</button><button id="impBtn" class="ghost sm">Import from file</button></div>
         <input type="file" id="impFile" accept="application/json,.json" hidden>
         <details style="margin-top:12px"><summary>Paste backup text instead</summary><textarea id="pasteBox" aria-label="Backup text"></textarea><div class="btns" style="margin-top:8px"><button id="pasteBtn" class="sm">Import pasted text</button></div></details>
         <p id="impMsg" role="status"></p></div>
-      <div class="card"><b>Assistant key</b><p id="keyState"></p><div class="btns"><button id="keyChange" class="ghost sm">Change key</button><button id="keyRemove" class="ghost sm">Remove key</button></div></div>
     </div>
   </section>
 
@@ -267,6 +270,7 @@ ol.how{padding-left:20px;font-size:14px;color:var(--mute)}.tmin{width:6.5em!impo
   <button data-p="paces"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M10 2h4"/></svg>Paces</button>
   <button data-p="mileage"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Mileage</button>
   <button data-p="assistant"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Assistant<span class="dot" id="navDot" hidden aria-label="New suggestion"></span></button>
+  <button data-p="settings" id="navSettings" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Settings</button>
 </div></nav>
 
 <dialog id="runDlg"><form id="runForm" autocomplete="off">
@@ -283,6 +287,16 @@ ol.how{padding-left:20px;font-size:14px;color:var(--mute)}.tmin{width:6.5em!impo
   </details>
   <p class="err" id="rErr" role="alert"></p>
   <div class="row"><button type="submit">Save run</button><button type="button" class="ghost" id="runCancel" style="color:var(--ink);border-color:var(--line)">Cancel</button></div>
+</form></dialog>
+<dialog id="editDlg"><form id="editForm" autocomplete="off">
+  <h3 id="eTitle">Edit run</h3>
+  <p class="sub" style="margin:0 0 6px">Fix what the watch got wrong. Change the distance or the speed and the other follows.</p>
+  <div class="fld"><label for="eTime">Moving time</label><input id="eTime" inputmode="numeric" placeholder="28:30"></div>
+  <div class="fld"><label for="eDist">Distance (miles)</label><input id="eDist" inputmode="decimal"></div>
+  <div class="fld"><label for="eSpeed">Speed (mph, like the treadmill display)</label><input id="eSpeed" inputmode="decimal"><small id="ePaceTxt"></small></div>
+  <div class="fld"><label for="eHr">Average heart rate on your watch</label><input id="eHr" inputmode="numeric"></div>
+  <p class="err" id="eErr" role="alert"></p>
+  <div class="row"><button type="submit">Save</button><button type="button" class="ghost" id="eCancel" style="color:var(--ink);border-color:var(--line)">Cancel</button><button type="button" class="ghost" id="eReset" style="color:var(--ink);border-color:var(--line)" hidden>Reset to Strava</button></div>
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="cbBox" hidden><h2>Strava</h2><p id="cbText"></p><div class="fld"><input id="cbCode" readonly aria-label="Strava code"></div><div class="row"><button id="cbCopy">Copy code</button><button id="cbClose" class="ghost" style="color:var(--ink);border-color:var(--line)">Close</button></div></div>
@@ -458,7 +472,8 @@ function dayPlan(it,d){return it.filter(x=>!x.removed&&x.date===d)}
 let openW=null;
 document.addEventListener('toggle',e=>{const d=e.target;if(!openW||!d.matches||!d.matches('#weeks details.wk'))return;const i=[...d.parentNode.children].indexOf(d);d.open?openW.add(i):openW.delete(i)},true);
 function render(){
-  for(const r of runs){const o=srv&&srv.runOverrides&&r.id&&srv.runOverrides[r.id];if(o&&r.sec){r.mi=r.sec/o.pace;r.tm=true}}
+  for(const r of runs){const o=srv&&srv.runOverrides&&r.id&&srv.runOverrides[r.id];if(o&&r.sec){r.mi=r.sec/o.pace;r.tm=true}
+    const e=srv&&srv.runEdits&&r.id&&srv.runEdits[r.id];if(e){if(e.sec)r.sec=e.sec;if(e.mi)r.mi=e.mi;if(e.hr!=null)r.hr=e.hr;r.tm=true}}
   const it=items(), live=it.filter(x=>!x.removed), bd=byDate();
   const planned=new Set(live.map(p=>p.date));
   const cw=Math.min(Math.max(wkOf(today),1),WEEKS);
@@ -502,14 +517,10 @@ function render(){
   }
   $('bars').innerHTML=rows.join('');
   $('weeks').innerHTML=wkHtml.join('');
-  renderPaces();renderFit();renderZones();renderData();
+  renderPaces();renderFit();renderData();
   if(openId)fillDialog(openId);
 }
 
-function renderZones(){
-  const off=OFF();
-  $('zoneBox').innerHTML=`<table class="zt"><thead><tr><th>Zone</th><th>Real heart rate</th><th>Your watch shows</th><th>Use</th></tr></thead><tbody>${ZONES().map(z=>`<tr><td><span class="zd z${z.z}"></span>${z.z} · ${esc(z.name)}</td><td class="num">${z.max==null?z.min+'+':z.min===0?'up to '+z.max:z.min+'–'+z.max}</td><td class="num"><b>${z.max==null?(z.min+off)+'+':z.min===0?'up to '+(z.max+off):(z.min+off)+'–'+(z.max+off)}</b></td><td>${esc(z.use)}</td></tr>`).join('')}</tbody></table><p class="empty">Your watch reads about ${off} bpm high, so the watch column adds ${off} to each zone.</p>`;
-}
 function renderPaces(){
   const g=$('paceGrid'); if(g.dataset.built){for(const[k]of PACE_INFO){const e=$('pace'+k);if(document.activeElement!==e)e.value=mmss(state.paces[k]);$('tm'+k).textContent=mph(state.paces[k])+' mph on the treadmill'}return}
   g.dataset.built=1;
@@ -634,9 +645,10 @@ async function save(){
 
 // ---------- bottom navigation ----------
 {
-  const btns=document.querySelectorAll('#nav button'), pages=['plan','paces','mileage','assistant'];
+  const btns=document.querySelectorAll('#nav button'), pages=['plan','paces','mileage','assistant','settings'];
   const show=(p,scroll)=>{btns.forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
     document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));
+    document.querySelector('header').hidden=p!=='plan';document.body.classList.toggle('nohead',p!=='plan');
     try{sessionStorage.setItem('hm-page',p)}catch(e){}
     if(scroll)scrollTo(0,0)};
   btns.forEach(b=>b.addEventListener('click',()=>show(b.dataset.p,true)));
@@ -674,7 +686,7 @@ const getKey=()=>{try{return localStorage.getItem('hm-key')||''}catch(e){return'
 const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,5000)};
 function freshSrv(){return{rev:1,race:RACE,goal:{lo:540,hi:570,target:555},hr:{readsHighBy:10,until:null,zones:DEFZ},paces:{...DEF},
   autoPaces:{keys:['I','T'],holdUntil:'2026-12-28',maxStepSec:5,minDaysBetween:6},fitness:null,moves:{},removed:{},miles:{},proposals:[],paceHistory:[],
-  runOverrides:{},notTm:{},effortChecked:{},stravaSync:0,chat:[],lastAssistant:null,runs:[],evidence:{efforts:[]}}}
+  runOverrides:{},runEdits:{},notTm:{},effortChecked:{},stravaSync:0,chat:[],lastAssistant:null,runs:[],evidence:{efforts:[]}}}
 function persistLocal(){
   Object.assign(srv,{moves:state.moves,removed:state.removed,miles:state.miles||{},paces:state.paces});
   srv.rev=(srv.rev||0)+1;srv.updated=new Date().toISOString().slice(0,19);
@@ -688,7 +700,7 @@ function startStandalone(){
     try{const ls=JSON.parse(localStorage.getItem('hm-plan-state')||'null');if(ls&&ls.paceVer===PACE_VER){d.moves=ls.moves||{};d.removed=ls.removed||{};Object.assign(d.paces,ls.paces||{})}}catch(e){}}
   d={...freshSrv(),...d};
   adopt(d);
-  $('logRun').hidden=false;$('dataBox').hidden=false;$('cbDomain').textContent=location.hostname;
+  $('logRun').hidden=false;$('dataBox').hidden=false;$('navSettings').hidden=false;$('cbDomain').textContent=location.hostname;
   $('status').textContent='Saved on this phone only.';
   autoPaces();render();handleCallback();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sload().refresh&&Date.now()-(srv.stravaSync||0)>30*60e3)stravaSync(false)});
@@ -735,7 +747,7 @@ function handleCallback(){
     stravaExchange(code).then(()=>{$('cbText').textContent='Strava is connected. You can close this page.';render();stravaSync(false)}).catch(e=>{$('cbText').textContent='Could not finish connecting: '+e.message})
   }else{
     $('cbCode').hidden=false;$('cbCopy').hidden=false;$('cbCode').value=code;
-    $('cbText').textContent='Strava approved. Copy this code, go back to the Half marathon app, and paste it in Paces, Data on this phone, Strava.';
+    $('cbText').textContent='Strava approved. Copy this code, go back to the Half marathon app, and paste it in Settings, Strava.';
   }
 }
 $('cbCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cbCode').value);$('cbCopy').textContent='Copied'}catch(e){$('cbCode').select()}});
@@ -743,7 +755,7 @@ $('cbClose').addEventListener('click',()=>{$('cbBox').hidden=true});
 let syncing=false;
 async function stravaSync(manual){
   if(!SA||syncing)return;
-  if(!sload().refresh){if(manual){toast('Connect Strava first.');document.querySelector('#nav button[data-p=paces]').click();$('stravaCard').scrollIntoView()}return}
+  if(!sload().refresh){if(manual){toast('Connect Strava first.');document.querySelector('#nav button[data-p=settings]').click();$('stravaCard').scrollIntoView()}return}
   syncing=true;$('sync').disabled=true;$('status').textContent='Syncing Strava…';
   try{
     const after=Math.floor(new Date(START+'T00:00:00').getTime()/1000)-86400;let acts=[];
@@ -754,9 +766,9 @@ async function stravaSync(manual){
     adopt(srv);
     await stravaEfforts(got).catch(()=>{});
     srv.stravaSync=Date.now();adopt(srv);persistLocal();autoPaces();render();
-    const need=got.filter(r=>r.tmc&&!(srv.runOverrides||{})[r.id]&&!(srv.notTm||{})[r.id]).length;
+    const need=got.filter(r=>r.tmc&&!(srv.runOverrides||{})[r.id]&&!(srv.runEdits||{})[r.id]&&!(srv.notTm||{})[r.id]).length;
     $('status').textContent='Strava synced '+new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    if(manual||fresh)toast(fresh?`${fresh} new run${fresh>1?'s':''} from Strava`+(need?`. ${need} may be a treadmill run: see Paces.`:''):'Strava is up to date');
+    if(manual||fresh)toast(fresh?`${fresh} new run${fresh>1?'s':''} from Strava`+(need?`. ${need} may be a treadmill run: see Settings.`:''):'Strava is up to date');
   }catch(e){$('status').textContent='Strava sync failed: '+e.message;if(manual)toast('Strava sync failed')}
   finally{syncing=false;$('sync').disabled=false}
 }
@@ -767,7 +779,7 @@ async function stravaEfforts(got){
   for(const r of got){
     if(srv.effortChecked[r.id])continue;
     const age=(Date.parse(today)-Date.parse(r.date))/864e5;
-    if(r.tmc||(srv.runOverrides||{})[r.id]||age>28||!it.some(x=>!x.removed&&x.date===r.date&&hard.includes(x.kind))){srv.effortChecked[r.id]=1;continue}
+    if(r.tmc||(srv.runOverrides||{})[r.id]||(srv.runEdits||{})[r.id]||age>28||!it.some(x=>!x.removed&&x.date===r.date&&hard.includes(x.kind))){srv.effortChecked[r.id]=1;continue}
     if(calls++>=15)break;
     const d=await sget('/activities/'+r.id);let best=null;
     for(const e of d.best_efforts||[]){const type=EFFORT[e.name];if(!type)continue;const v=Fitness.vdot(Fitness.DIST[type],e.elapsed_time);if(!best||v>best.v)best={v,type,sec:e.elapsed_time}}
@@ -801,7 +813,7 @@ async function askClaude(prompt){
     headers:{'content-type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
     body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content:prompt}]})});
   let j;try{j=await r.json()}catch(e){throw new Error('No answer from Claude (status '+r.status+').')}
-  if(!r.ok)throw new Error(r.status===401?'Anthropic rejected the API key. Change it in Paces, Data on this phone.':(j.error&&j.error.message)||'Claude returned an error ('+r.status+').');
+  if(!r.ok)throw new Error(r.status===401?'Anthropic rejected the API key. Change it in Settings.':(j.error&&j.error.message)||'Claude returned an error ('+r.status+').');
   return(j.content||[]).map(c=>c.text||'').join('');
 }
 const parseDur=v=>{v=String(v).trim();let m=v.match(/^(?:(\d+):)?(\d{1,2}):([0-5]\d)$/);if(m)return(+(m[1]||0))*3600+(+m[2])*60+(+m[3]);m=v.match(/^\d+(\.\d+)?$/);return m?Math.round(+v*60):null};
@@ -832,19 +844,43 @@ $('runForm').addEventListener('submit',e=>{
 });
 function renderData(){
   if(!SA)return;
-  const rs=[...(srv.runs||[])].sort((a,b)=>a.date<b.date?1:-1).slice(0,12);
-  $('myRuns').innerHTML=rs.length?rs.map(r=>`<div class="runrow"><span>${esc(fmt(pd(r.date)))} · ${r2(r.mi)} mi · ${dur(r.sec)}${r.tm?' · treadmill':''}</span>${/^\d+$/.test(r.id)?'':`<button class="ghost sm" data-delrun="${esc(r.id)}" aria-label="Delete run on ${esc(r.date)}">Delete</button>`}</div>`).join(''):'<p>No runs yet.</p>';
+  const rs=[...runs].sort((x,y)=>x.date<y.date?1:-1).slice(0,40);
+  $('myRuns').innerHTML=rs.length?rs.map(r=>`<div class="runrow"><span>${esc(fmt(pd(r.date)))} · ${r2(r.mi)} mi · ${dur(r.sec)}${r.sec?' · '+pace(r.mi,r.sec):''}${(srv.runEdits||{})[r.id]?' · edited':r.tm?' · treadmill':''}</span><span style="display:flex;gap:6px"><button class="ghost sm" data-editrun="${esc(r.id)}" aria-label="Edit run on ${esc(r.date)}">Edit</button>${/^\d+$/.test(r.id)?'':`<button class="ghost sm" data-delrun="${esc(r.id)}" aria-label="Delete run on ${esc(r.date)}">Delete</button>`}</span></div>`).join(''):'<p>No runs yet.</p>';
   if(document.activeElement!==$('offIn'))$('offIn').value=OFF();
   $('keyState').textContent=getKey()?'A key is saved on this phone.':'No key saved yet. Add one in the Assistant tab.';
   $('keyBox').hidden=!!getKey();
   const t=sload(),on=!!t.refresh;
   $('stravaState').textContent=on?'Connected. Last sync: '+(srv.stravaSync?new Date(srv.stravaSync).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'not yet')+'. It also syncs when you open the app.':t.id?'Keys saved. Finish by approving access in Strava and pasting the code.':'Not connected.';
   $('sBtns').hidden=!on;$('stravaSetup').open=!on&&!$('stravaSetup').dataset.seen;
-  const need=(srv.runs||[]).filter(r=>r.tmc&&/^\d+$/.test(r.id)&&!(srv.runOverrides||{})[r.id]&&!(srv.notTm||{})[r.id]);
+  const need=(srv.runs||[]).filter(r=>r.tmc&&/^\d+$/.test(r.id)&&!(srv.runOverrides||{})[r.id]&&!(srv.runEdits||{})[r.id]&&!(srv.notTm||{})[r.id]);
   $('tmCard').hidden=!need.length;
   $('tmList').innerHTML=need.map(r=>`<div class="runrow"><span>${esc(fmt(pd(r.date)))} · ${dur(r.sec)} · watch says ${r2(r.mi)} mi</span><span style="display:flex;gap:6px;align-items:center"><input class="tmin" inputmode="numeric" placeholder="11:45" aria-label="Treadmill pace per mile"><button class="sm" data-tmsave="${esc(r.id)}">Save</button><button class="ghost sm" data-tmno="${esc(r.id)}">Outside</button></span></div>`).join('');
 }
+const hms=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+let editId=null,eLast='dist';
+const eSec=()=>parseDur($('eTime').value);
+function ePace(){const mi=parseFloat($('eDist').value),sec=eSec();$('ePaceTxt').textContent=mi>0&&sec?'That is '+mmss(sec/mi)+' per mile':''}
+function openEdit(id){
+  const r=runs.find(x=>x.id===id);if(!r)return;editId=id;eLast='dist';
+  $('eTitle').textContent='Edit run, '+fmt(pd(r.date));$('eTime').value=hms(r.sec);$('eDist').value=r2(r.mi);$('eSpeed').value=(3600*r.mi/r.sec).toFixed(2);$('eHr').value=r.hr||'';$('eErr').textContent='';
+  $('eReset').hidden=!(/^\d+$/.test(id)&&srv.runEdits&&srv.runEdits[id]);ePace();$('editDlg').showModal();
+}
+$('eDist').addEventListener('input',()=>{eLast='dist';const mi=parseFloat($('eDist').value),sec=eSec();if(mi>0&&sec)$('eSpeed').value=(3600*mi/sec).toFixed(2);ePace()});
+$('eSpeed').addEventListener('input',()=>{eLast='speed';const v=parseFloat($('eSpeed').value),sec=eSec();if(v>0&&sec)$('eDist').value=r2(v*sec/3600);ePace()});
+$('eTime').addEventListener('input',()=>{const sec=eSec();if(!sec)return;if(eLast==='speed'){const v=parseFloat($('eSpeed').value);if(v>0)$('eDist').value=r2(v*sec/3600)}else{const mi=parseFloat($('eDist').value);if(mi>0)$('eSpeed').value=(3600*mi/sec).toFixed(2)}ePace()});
+$('eCancel').addEventListener('click',()=>$('editDlg').close());
+$('eReset').addEventListener('click',()=>{delete srv.runEdits[editId];adopt(srv);persistLocal();$('editDlg').close();render();toast('Back to the Strava values')});
+$('editForm').addEventListener('submit',e=>{
+  e.preventDefault();const bad=m=>{$('eErr').textContent=m};
+  const sec=eSec();if(!sec||sec<180||sec>43200)return bad('Enter the time like 28:30.');
+  const mi=parseFloat($('eDist').value);if(!(mi>=0.2&&mi<=40))return bad('Enter a distance between 0.2 and 40 miles.');
+  let hr=null;if($('eHr').value.trim()){hr=Math.round(+$('eHr').value);if(!(hr>=60&&hr<=220))return bad('Heart rate should be between 60 and 220.')}
+  if(/^\d+$/.test(editId)){srv.runEdits=srv.runEdits||{};srv.runEdits[editId]={mi:r2(mi),sec,hr}}
+  else srv.runs=srv.runs.map(r=>r.id===editId?{...r,mi:r2(mi),sec,hr}:r);
+  adopt(srv);persistLocal();$('editDlg').close();render();toast('Run updated');
+});
 document.addEventListener('click',e=>{
+  const ed=e.target.closest('[data-editrun]');if(ed&&SA)openEdit(ed.dataset.editrun);
   const d=e.target.closest('[data-delrun]');
   if(d&&SA){const id=d.dataset.delrun;srv.runs=srv.runs.filter(r=>r.id!==id);if(srv.evidence)srv.evidence.efforts=(srv.evidence.efforts||[]).filter(x=>x.activityId!==id);adopt(srv);persistLocal();render()}
 });
@@ -864,7 +900,7 @@ function importData(text){
   const s=j&&(j.state||j);if(!s||typeof s!=='object'||!s.paces||!(+s.paces.E>0))return'That does not look like a tracker backup.';
   const d={...freshSrv(),...s};
   for(const k of['E','I','T','R']){const v=Math.round(+d.paces[k]);d.paces[k]=v>=240&&v<=1200?v:DEF[k]}
-  for(const k of['moves','removed','miles','runOverrides','notTm','effortChecked'])if(!d[k]||typeof d[k]!=='object'||Array.isArray(d[k]))d[k]={};
+  for(const k of['moves','removed','miles','runOverrides','runEdits','notTm','effortChecked'])if(!d[k]||typeof d[k]!=='object'||Array.isArray(d[k]))d[k]={};
   for(const k of['proposals','paceHistory','chat'])if(!Array.isArray(d[k]))d[k]=[];
   d.runs=(Array.isArray(d.runs)?d.runs:[]).filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&+r.sec>0&&+r.mi>=0).slice(0,2000)
     .map(r=>({id:String(r.id||'').slice(0,40),date:r.date,name:String(r.name||'Run').slice(0,60),mi:+r.mi,sec:+r.sec,hr:+r.hr||null,tm:!!r.tm,tmc:!!r.tmc}));
