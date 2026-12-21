@@ -120,6 +120,10 @@ dialog h4{font:700 16px Archivo,sans-serif;margin:18px 0 8px}
 .chip2.hr i{color:#ff7a7a}.chip2.cal i{color:#ffb35c}
 .split{display:grid;grid-template-columns:46px 1fr 48px 38px;gap:8px;align-items:center;font-size:13px;padding:7px 0;border-top:1px solid var(--line)}
 .split:first-child{border-top:0}.sbar{height:8px;border-radius:4px;background:var(--line);position:relative}.sbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.zrow{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:12px 14px;margin-top:8px;border-left:6px solid var(--zc)}
+.zrow .zn{font:800 18px Archivo,sans-serif;color:var(--zc);width:30px}
+.zrow .zb{flex:1;min-width:0}.zrow .zb b{display:block}.zrow small{display:block;color:var(--mute);font-size:12px}
+.zrow .zr{text-align:right}.zrow .zr b{font:800 17px Archivo,sans-serif}
 .zstack{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 6px}.zstack i{display:block}
 .zleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute)}.zleg span{display:inline-flex;align-items:center;gap:5px}.zleg em{width:8px;height:8px;border-radius:50%;display:inline-block}
 .rstats input.rin{font:700 22px/1.2 Archivo,sans-serif;width:100%;text-align:center;background:transparent;border:0;border-bottom:1px dashed var(--mute);border-radius:0;color:var(--ink);padding:0;min-height:34px}
@@ -243,6 +247,9 @@ ol.how{padding-left:20px;font-size:14px;color:var(--mute)}.tmin{width:6.5em!impo
     <h2>Your paces</h2>
     <div class="paces" id="paceGrid"></div>
     <p class="sub" id="saveNote"></p>
+    <h2 style="margin-top:26px">Heart rate zones</h2>
+    <div id="zoneList"></div>
+    <p class="sub" id="zoneNote"></p>
   </section>
 
   <section class="page" id="p-settings">
@@ -548,7 +555,14 @@ function render(){
   if(openId)fillDialog(openId);
 }
 
+function renderZones(){
+  const off=OFF(),Z=ZONES();
+  $('zoneList').innerHTML=Z.map(z=>{const c=ZCOL[z.z]||'#888',rng=z.max==null?`${z.min}+`:z.min===0?`up to ${z.max}`:`${z.min}–${z.max}`,w=z.max==null?`${z.min+off}+`:z.min===0?`up to ${z.max+off}`:`${z.min+off}–${z.max+off}`;
+    return `<div class="zrow" style="--zc:${c}"><span class="zn">Z${z.z}</span><div class="zb"><b>${esc(z.name||'')}</b><small>${esc(z.use||'')}</small></div><div class="zr"><b>${rng}</b><small>${off?`watch ${w}`:'bpm'}</small></div></div>`}).join('');
+  $('zoneNote').textContent=off?`Zone numbers are your real heart rate. Your watch reads about ${off} bpm high, so the watch column is what it will show.`:'';
+}
 function renderPaces(){
+  renderZones();
   const g=$('paceGrid'); if(g.dataset.built){for(const[k]of PACE_INFO){const e=$('pace'+k);if(document.activeElement!==e)e.value=mmss(state.paces[k]);$('tm'+k).textContent=mph(state.paces[k])+' mph on the treadmill'}return}
   g.dataset.built=1;
   g.innerHTML=PACE_INFO.map(([k,l,h])=>`<div class="pc"><div><label for="pace${k}">${l} /mi</label><input id="pace${k}" inputmode="numeric" value="${mmss(state.paces[k])}" title="${esc(h)}"></div><small id="tm${k}">${mph(state.paces[k])} mph on the treadmill</small></div>`).join('');
