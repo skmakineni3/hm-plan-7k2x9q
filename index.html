@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1412">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<script>if(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode:standalone)").matches))document.documentElement.classList.add("sa-app")</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Half marathon"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Half marathon plan</title>
@@ -20,7 +20,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 header{background:var(--band);color:#fff;padding:calc(28px + var(--top)) 0 32px}
-@media (display-mode:standalone){:root{--top:max(env(safe-area-inset-top),50px)}}
+@media (display-mode:standalone),(display-mode:fullscreen){:root{--top:max(env(safe-area-inset-top),59px)}}
+html.sa-app{--top:max(env(safe-area-inset-top),59px)}
 body.nohead main{padding-top:calc(14px + var(--top))}
 header h1{font-size:clamp(32px,6vw,52px);font-weight:800}
 header p{margin:8px 0 0;color:#cfe3d8;max-width:62ch}
