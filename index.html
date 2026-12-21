@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1412">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Half marathon"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Half marathon plan</title>
+<meta name="claude:search" content="A half marathon training tracker that lays out a week-by-week running plan and checks each planned run against runs logged in Strava. Tap a workout to see step-by-step instructions with outdoor and treadmill paces, or to move or remove it. It shows this week's sessions, weekly planned versus actual mileage as bars, and the full schedule with done, partial and missed marks. Similar to a training log or running calendar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1412);--ink:light-dark(#101413,#eef2ef);--mute:light-dark(#5d6763,#9aa6a1);--line:light-dark(#e4e8e6,#26302c);--card:light-dark(#f4f6f5,#182019);--band:light-dark(#123b2c,#0b2a1f);--acc:#ff5a36;--ok:#1f9d55;--part:#e7a10b;--miss:#d6453a;
+--easy:#7cc23a;--long:#7b4bc4;--tempo:#f39a1c;--int:#e2412f;--hill:#2f6b3c;--race:#ff5a36}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:#fff;padding:calc(28px + env(safe-area-inset-top)) 0 32px}
+header h1{font-size:clamp(32px,6vw,52px);font-weight:800}
+header p{margin:8px 0 0;color:#cfe3d8;max-width:62ch}
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin-top:22px}
+.stat b{display:block;font:800 clamp(28px,5vw,40px)/1 Archivo,sans-serif}
+.stat span{color:#cfe3d8;font-size:14px}
+.stat.acc b{color:var(--acc)}
+.sync{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:22px;font-size:14px;color:#cfe3d8}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+section{padding:32px 0}
+h2{font-size:clamp(24px,3.5vw,32px);margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 18px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{background:var(--card);border-radius:12px;padding:12px 10px;min-height:150px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent}
+.day.today{border-color:var(--acc)}
+.day .dn{font-size:13px;color:var(--mute)}
+.day .dd{font:800 22px Archivo,sans-serif}
+.w{border-left:4px solid var(--c);padding-left:8px}
+.w .n{font-weight:600;font-size:14px;line-height:1.25}
+.w .m{font-size:13px;color:var(--mute)}
+.act{font-size:13px;margin-top:auto}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;color:#fff}
+.pill.ok{background:var(--ok)}.pill.part{background:var(--part)}.pill.miss{background:var(--miss)}.pill.extra{background:var(--mute)}
+.rest{color:var(--mute);font-size:13px}
+@media(max-width:760px){.week{grid-template-columns:minmax(0,1fr)}.day{min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}.day .dh{width:56px}.day .w{flex:1}.act{margin:0;width:100%}}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:90px minmax(0,1fr) 110px;align-items:center;gap:12px;font-size:14px}
+.bar .t{position:relative;height:22px;background:var(--card);border-radius:6px;overflow:hidden}
+.bar .p{position:absolute;inset:0 auto 0 0;background:var(--line)}
+.bar .a{position:absolute;inset:4px auto 4px 0;background:var(--acc);border-radius:0 4px 4px 0}
+.bar.cur .t{outline:2px solid var(--acc)}
+.bar .v{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.bar .v b{color:var(--ink)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+details.wk{border-top:1px solid var(--line);padding:12px 0}
+details.wk summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;min-height:44px;align-content:center}
+details.wk summary h3{font-size:19px}
+details.wk summary span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:10px;padding:12px 14px;margin-top:16px}
+.err{color:var(--miss)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:62px minmax(0,1fr) 92px;gap:8px}}
+
+button.w{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-left:4px solid var(--c);padding:2px 0 2px 8px;border-radius:2px;width:100%}
+button.w .n{display:block;font-weight:600;font-size:14px;line-height:1.25}
+button.w .m{display:block;font-size:13px;color:var(--mute)}
+button.w:hover .n{text-decoration:underline}
+button.w:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.link.w{display:inline;width:auto;font-weight:600;min-height:0;text-align:left}
+tr.gone td{color:var(--mute)}tr.gone button.w{text-decoration:line-through;opacity:.7}
+td .m{font-size:13px;color:var(--mute)}
+.paces{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pc{background:var(--card);border-radius:12px;padding:14px}
+.pc label{font-weight:600;display:block}
+.pi{display:flex;align-items:center;gap:8px;margin:6px 0}
+.pi input{font:700 22px Archivo,sans-serif;width:5.5em;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.pi input:focus-visible{outline:2px solid var(--acc)}
+.tm{margin:0;font-size:14px;font-weight:600}
+.pc .h{margin:4px 0 0;font-size:13px;color:var(--mute)}
+dialog{border:0;border-radius:16px;padding:22px;max-width:560px;width:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,15,10,.55)}
+.dhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dhead h3{font-size:26px}
+.dk{margin:0 0 4px;font-weight:700;font-size:14px}
+.dm{margin:6px 0 0;color:var(--mute);font-size:14px}
+button.x{background:var(--card);color:var(--ink);width:44px;padding:0;font-size:24px;flex:none}
+dialog h4{font:700 16px Archivo,sans-serif;margin:18px 0 8px}
+.steps{margin:0;padding-left:22px;display:grid;gap:10px}
+.steps li.sub{list-style:none;margin-left:-4px;padding-left:14px;border-left:2px solid var(--line)}
+.steps .st{display:block;font-weight:500}
+.steps em{font-style:normal;color:var(--mute)}
+.steps .pz{display:block;font-size:14px}.steps .pz b{color:var(--acc)}
+.steps .nt{display:block;font-size:13px;color:var(--mute)}
+.tip{background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px}
+.donebox{font-size:14px;font-weight:600;color:var(--ok)}
+.move{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.move label{font-weight:600}
+.move input{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+dialog button.ghost{color:var(--ink);border-color:var(--line)}
+@media(max-width:760px){.day button.w{flex:1}}
+details.wk .week{margin-top:10px}details.wk .day{min-height:110px}
+button.w[data-id]:not(.link){touch-action:manipulation;-webkit-touch-callout:none;background:var(--bg);border-radius:8px;padding:6px 8px;box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:grab}
+button.w.dragging{opacity:.35}button.w.dragghost{position:fixed;z-index:99;pointer-events:none;margin:0;box-shadow:0 10px 28px rgba(0,0,0,.4);transform:rotate(2deg);cursor:grabbing}
+.day.over{border-color:var(--acc);background:light-dark(#ffe9e3,#2a1f1a)}
+p.gone{font-size:13px;color:var(--mute);margin:10px 0 0}p.gone button.w{margin:0 6px;text-decoration:line-through}
+.fit{background:var(--card);border-radius:12px;padding:14px 16px}
+.fit h3{font-size:18px;margin-bottom:6px}
+.fit p{margin:4px 0;font-size:14px}
+.fit .big{font:800 24px Archivo,sans-serif}
+.plog{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px;font-size:14px}
+.plog li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px}
+.plog .d{color:var(--mute);min-width:5em}.plog .undone{text-decoration:line-through;color:var(--mute)}
+button.sm{min-height:36px;padding:0 14px;font-size:14px}
+.sg{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.sg .t{flex:1 1 260px;font-size:14px}.sg .t b{display:block;font-size:15px}
+.rev{white-space:pre-wrap;font-size:14px;margin:6px 0 0}
+.pacebox{background:var(--card);border-radius:12px;padding:12px 14px;margin:14px 0 4px}
+.pacebox .big{font:800 28px/1.1 Archivo,sans-serif}
+.pacebox .row{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px;font-size:15px}
+.pacebox .row b{font-variant-numeric:tabular-nums}
+.pacebox p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.dhead .dact{display:flex;gap:8px;align-items:center;flex:none}
+.dhead .dact button.sm{white-space:nowrap}
+header{padding:18px 0}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 36px}
+header h1{font-size:26px;flex:1 1 220px}
+header .stats{margin:0;gap:28px;flex-wrap:nowrap}
+header .stat b{font-size:24px}header .stat span{font-size:12px}
+header .sync{margin:0;font-size:13px}
+header button{min-height:36px;padding:0 16px;font-size:14px}
+.sub:empty{display:none}
+.paces{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pc{padding:16px 18px;display:block;border-radius:14px}
+.pc label{font-size:13px;font-weight:400;color:var(--mute)}
+.pc input{font:800 38px/1.1 Archivo,sans-serif;width:4em;margin:4px 0;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:0;min-height:0}
+.pc input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pc small{display:block;color:var(--mute);font-size:13px}
+.tag{font-size:11px;background:var(--card);border-radius:999px;padding:1px 8px;color:var(--mute)}
+details.wk summary .tag{font-size:11px}
+#mileage{padding-top:8px}
+@media(max-width:820px){header .stats{gap:18px;flex-wrap:wrap}}
+body{padding-bottom:calc(68px + 20px + env(safe-area-inset-bottom))}
+.page{display:none}.page.on{display:block}
+.empty{color:var(--mute);font-size:14px;margin:6px 0}
+nav#nav{position:fixed;left:0;right:0;bottom:0;height:calc(68px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+nav#nav .in{max-width:640px;margin:0 auto;height:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+nav#nav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font:600 12px Inter,sans-serif;position:relative}
+nav#nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav#nav button[aria-current=page]{color:var(--acc)}
+nav#nav button:focus-visible{outline:2px solid var(--acc);outline-offset:-4px;border-radius:12px}
+nav#nav .dot{position:absolute;top:10px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
+nav#nav .dot[hidden]{display:none}
+.act.hr{margin-top:0;color:var(--mute)}.act.hr.hot{color:var(--acc);font-weight:600}
+table.zt{margin:0;font-size:14px}table.zt th{padding:6px 8px}table.zt td{padding:8px}
+.zd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.zd.z1{background:#8aa4b8}.zd.z2{background:var(--easy)}.zd.z3{background:#e7c10b}.zd.z4{background:var(--tempo)}.zd.z5{background:var(--int)}
+@media(max-width:600px){table.zt td:last-child,table.zt th:last-child{display:none}}
+.chatlog{display:flex;flex-direction:column}
+.msg{max-width:min(640px,90%);padding:10px 14px;border-radius:16px;margin:6px 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}
+.msg.think{color:var(--mute)}.msg.err{color:var(--miss)}
+.msg .chg{margin:8px 0 6px;padding-left:18px;font-size:13px;color:var(--mute);white-space:normal}
+.msg .und{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chips button{background:var(--card);color:var(--ink);font-weight:500;min-height:40px;border-radius:14px;text-align:left;padding:8px 14px}
+#p-assistant{padding-bottom:84px}
+button[hidden],[hidden]{display:none!important}
+.chatbar{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:9;display:flex;gap:8px;padding:10px max(20px,calc((100vw - 1240px)/2 + 20px));background:var(--bg);border-top:1px solid var(--line)}
+.chatbar input{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:16px Inter,sans-serif}
+.chatbar input:focus-visible{outline:2px solid var(--acc)}
+.chatbar button{min-height:44px;padding:0 20px}.chatbar button:disabled{opacity:.5}
+.fld{display:grid;gap:4px;margin:12px 0}
+.fld label,#runDlg summary{font-weight:600;font-size:14px}
+.fld small{color:var(--mute);font-size:13px}
+.fld input,.fld select,#dataBox input[type=number],#keyBox input,#pasteBox{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+#pasteBox{padding:10px 12px;min-height:90px}
+#runDlg h3{font-size:22px;margin-bottom:4px}
+#runDlg .row{display:flex;gap:10px;align-items:center;margin-top:16px}
+#runDlg .err,#keyBox .err{color:var(--miss);font-size:14px;min-height:20px;margin:8px 0 0}
+#dataBox{margin-top:30px}
+#dataBox .card,#keyBox{background:var(--card);border-radius:14px;padding:16px 18px;margin:10px 0}
+#dataBox p,#keyBox p{margin:4px 0 10px;color:var(--mute);font-size:14px}
+#dataBox .btns{display:flex;flex-wrap:wrap;gap:10px}
+#dataBox button.ghost,#keyBox button.ghost{color:var(--ink);border-color:var(--line)}
+.runrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.runrow:first-of-type{border-top:0}
+#cbBox{position:fixed;inset:0;background:var(--bg);z-index:40;padding:calc(28px + env(safe-area-inset-top)) 20px 20px;overflow:auto}#cbBox .row{display:flex;gap:10px;margin-top:14px}
+ol.how{padding-left:20px;font-size:14px;color:var(--mute)}.tmin{width:6.5em!important;min-height:40px!important}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Half marathon plan</h1>
+  <div class="stats" id="stats"></div>
+  <div class="sync"><button id="sync">Sync Strava</button><button id="logRun" hidden>Log a run</button><span id="status">Loading plan…</span></div>
+</div></header>
+
+<main class="wrap">
+  <section class="page on" id="p-plan">
+    <h2>Full schedule</h2>
+    <div id="weeks"></div>
+  </section>
+
+  <section class="page" id="p-paces">
+    <h2>Your paces</h2>
+    <div class="paces" id="paceGrid"></div>
+    <p class="sub" id="saveNote"></p>
+    <h2 style="margin-top:26px">Heart rate zones</h2>
+    <div id="zoneBox"></div>
+    <div id="dataBox" hidden>
+      <h2>Data on this phone</h2>
+      <div class="card"><b>Your runs</b><p>Add runs with Log a run at the top of the Plan page.</p><div id="myRuns"></div></div>
+      <div class="card"><b>Heart rate watch error</b><p>How many bpm your watch reads above your real heart rate (0 for an accurate watch).</p><div class="fld"><input id="offIn" type="number" inputmode="numeric" min="0" max="30" aria-label="Watch reads high by, bpm"></div></div>
+      <div class="card" id="stravaCard"><b>Strava</b><p id="stravaState"></p>
+        <details id="stravaSetup"><summary>Set up (one time)</summary>
+          <ol class="how"><li>On a computer or in Safari, open strava.com/settings/api and create an app. Any name and website will do.</li>
+          <li>Set Authorization Callback Domain to <b id="cbDomain"></b></li>
+          <li>Copy the Client ID and Client Secret here. They stay on this phone and go only to Strava.</li></ol>
+          <div class="fld"><label for="sId">Client ID</label><input id="sId" inputmode="numeric" autocomplete="off"></div>
+          <div class="fld"><label for="sSecret">Client secret</label><input id="sSecret" type="password" autocomplete="off"></div>
+          <div class="btns"><button id="sSave" class="sm">Save and connect</button></div></details>
+        <div id="sCodeBox" hidden><div class="fld"><label for="sCode">Code from Strava</label><input id="sCode" autocomplete="off" placeholder="Paste the code or the whole address"></div><div class="btns"><button id="sCodeBtn" class="sm">Finish connecting</button></div></div>
+        <div class="btns" id="sBtns" style="margin-top:10px"><button id="sSync" class="sm">Sync now</button><button id="sDisc" class="ghost sm">Disconnect</button></div>
+        <p id="sMsg" role="status"></p></div>
+      <div class="card" id="tmCard" hidden><b>Treadmill runs?</b><p>These Strava runs look like treadmill runs (no GPS). The watch distance is wrong on a treadmill, so enter the pace you set on the machine.</p><div id="tmList"></div></div>
+      <div class="card"><b>Backup</b><p>Everything lives only on this phone. Save a backup file now and then, and use Import to restore it or to bring in your data from your computer.</p>
+        <div class="btns"><button id="expBtn" class="ghost sm">Export backup</button><button id="impBtn" class="ghost sm">Import from file</button></div>
+        <input type="file" id="impFile" accept="application/json,.json" hidden>
+        <details style="margin-top:12px"><summary>Paste backup text instead</summary><textarea id="pasteBox" aria-label="Backup text"></textarea><div class="btns" style="margin-top:8px"><button id="pasteBtn" class="sm">Import pasted text</button></div></details>
+        <p id="impMsg" role="status"></p></div>
+      <div class="card"><b>Assistant key</b><p id="keyState"></p><div class="btns"><button id="keyChange" class="ghost sm">Change key</button><button id="keyRemove" class="ghost sm">Remove key</button></div></div>
+    </div>
+  </section>
+
+  <section class="page" id="p-mileage">
+    <h2>Weekly mileage</h2>
+    <div class="legend"><span><i style="background:var(--line)"></i>Planned</span><span><i style="background:var(--acc)"></i>Ran</span></div>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section class="page" id="p-assistant">
+    <div id="suggBox" hidden><h2>Suggestions</h2><div id="suggList"></div></div>
+    <h2>Assistant</h2>
+    <div id="keyBox" hidden>
+      <b>Add your Anthropic API key</b>
+      <p>The assistant talks to Claude straight from this phone. Paste an API key from console.anthropic.com. It is saved only on this phone and sent only to Anthropic. Each message costs a few cents at most, so consider setting a low monthly spend limit on the key.</p>
+      <div class="fld"><input id="keyIn" type="password" autocomplete="off" placeholder="sk-ant-..." aria-label="Anthropic API key"></div>
+      <button id="keySave" class="sm">Save key</button><p class="err" id="keyErr" role="alert"></p>
+    </div>
+    <div id="chatLog" class="chatlog"></div>
+    <form id="chatForm" class="chatbar" autocomplete="off"><input id="chatIn" type="text" placeholder="e.g. I missed my Friday long run, adjust next week" maxlength="1000" aria-label="Message the assistant"><button id="chatSend" type="submit">Send</button></form>
+  </section>
+</main>
+
+<nav id="nav" aria-label="Pages"><div class="in">
+  <button data-p="plan" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+  <button data-p="paces"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M10 2h4"/></svg>Paces</button>
+  <button data-p="mileage"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Mileage</button>
+  <button data-p="assistant"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Assistant<span class="dot" id="navDot" hidden aria-label="New suggestion"></span></button>
+</div></nav>
+
+<dialog id="runDlg"><form id="runForm" autocomplete="off">
+  <h3>Log a run</h3>
+  <div class="fld"><label for="rDate">Date</label><input id="rDate" type="date"></div>
+  <div class="fld"><label for="rWhere">Where</label><select id="rWhere"><option value="out">Outside (watch distance is right)</option><option value="tm">Treadmill</option></select></div>
+  <div class="fld"><label for="rTime">Moving time</label><input id="rTime" inputmode="numeric" placeholder="28:30"></div>
+  <div class="fld" id="fDist"><label for="rDist">Distance (miles)</label><input id="rDist" inputmode="decimal" placeholder="3.1"></div>
+  <div class="fld" id="fTpace" hidden><label for="rTpace">Treadmill pace (per mile)</label><input id="rTpace" inputmode="numeric" placeholder="11:45"><small>The watch distance is wrong on a treadmill, so the distance is worked out from time and pace.</small></div>
+  <div class="fld"><label for="rHr">Average heart rate on your watch (optional)</label><input id="rHr" inputmode="numeric" placeholder="e.g. 168"></div>
+  <details><summary>Hard effort inside this run (optional)</summary>
+    <div class="fld"><label for="rEType">Fastest stretch you ran</label><select id="rEType"><option value="">None</option><option value="1k">1 km</option><option value="mile">1 mile</option><option value="2mi">2 miles</option><option value="3k">3 km</option><option value="5k">5 km</option><option value="5mi">5 miles</option><option value="10k">10 km</option></select><small>Only for a real all-out or race effort. Two of these in four weeks let your tempo and interval paces get faster.</small></div>
+    <div class="fld"><label for="rETime">Time for that stretch</label><input id="rETime" inputmode="numeric" placeholder="8:40"></div>
+  </details>
+  <p class="err" id="rErr" role="alert"></p>
+  <div class="row"><button type="submit">Save run</button><button type="button" class="ghost" id="runCancel" style="color:var(--ink);border-color:var(--line)">Cancel</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="cbBox" hidden><h2>Strava</h2><p id="cbText"></p><div class="fld"><input id="cbCode" readonly aria-label="Strava code"></div><div class="row"><button id="cbCopy">Copy code</button><button id="cbClose" class="ghost" style="color:var(--ink);border-color:var(--line)">Close</button></div></div>
+<dialog id="dlg">
+  <div class="dhead"><div><p class="dk" id="dKind"></p><h3 id="dTitle"></h3><p class="dm" id="dMeta"></p></div><div class="dact"><button class="ghost sm" id="dReset" hidden>Back to original day</button><button class="ghost sm" id="dRemove">Remove</button><button class="x" id="dClose" aria-label="Close">×</button></div></div>
+  <div class="pacebox" id="dPace"></div>
+  <div id="dStepsBox">
+  <h4>How to run it</h4>
+  <ol class="steps" id="dSteps"></ol>
+  <p class="tip" id="dTip"></p>
+  </div>
+  <div id="dDone"></div>
+</dialog>
+
+<script src="fitness.js"></script>
+<script src="plan-data.js"></script>
+<script src="assistant-core.js"></script>
+<script src="pace-core.js"></script>
+<script>
+{
+const PLAN=window.PLAN_DATA;
+const START='2026-12-14', WEEKS=19, RACE='2027-04-25';
+const KIND={easy:'Easy run',long:'Long run',tempo:'Tempo / threshold',int:'Intervals',hill:'Hills',race:'Race day'};
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt=d=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const fmtL=d=>d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+const today=ymd(new Date());
+const wkOf=s=>Math.floor((pd(s)-pd(START))/864e5/7)+1;
+const mmss=sec=>{sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
+const pace=(mi,sec)=>mi&&sec?mmss(sec/mi)+'/mi':'';
+const dur=sec=>{const m=Math.round(sec/60);return m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m'};
+const mph=sec=>(3600/sec).toFixed(1);
+const r2=x=>Math.round(x*100)/100;
+
+// ---------- state (saved to the page's database) ----------
+// Fallback defaults, used only when the page is opened without server.js (plan-state.json is the real source).
+// R is the goal pace (middle of the 9:00-9:30 goal). T and I are held conservative until week 3, then updated by pace-update.js.
+const DEF={E:705,I:540,T:590,R:555}, PACE_VER=3;
+let state={moves:{},removed:{},paces:{...DEF}};
+let db=null, docRef=null, loaded=false, srv=null;
+let runs=[];
+let source='none';
+let SA=false; // standalone: no server.js, everything saved in this browser (the phone app)
+const KEY='hm-app-v1';
+try{const c=JSON.parse(localStorage.getItem('hm-strava-cache')||'null');if(c&&c.runs){runs=c.runs;source='cache:'+c.at}}catch(e){}
+// Local copy: Claude Code writes Strava activities to runs.js (window.STRAVA_RUNS)
+const LOCAL=!!window.STRAVA_RUNS;
+if(LOCAL){try{runs=(window.STRAVA_RUNS.activities||[]).map(norm).filter(Boolean).filter(r=>r.date>=START);source='local:'+(window.STRAVA_RUNS.updated||'')}catch(e){}}
+try{const ls=JSON.parse(localStorage.getItem('hm-plan-state')||'null');if(ls)state={moves:ls.moves||{},removed:ls.removed||{},paces:{...DEF,...(ls.paces||{}),...(ls.paceVer===PACE_VER?{}:{I:DEF.I,T:DEF.T,R:DEF.R})}}}catch(e){}
+
+const PL=PLAN.map(([date,name,mi,kind])=>({id:date,orig:date,name:name==='Run (Runna week 1)'?'2mi Easy Run':name,mi,kind}));
+function items(){return PL.map(p=>({...p,mi:(state.miles||{})[p.id]??p.mi,date:state.moves[p.id]||p.orig,removed:!!state.removed[p.id]}))}
+
+// ---------- paces ----------
+const PACE_INFO=[
+ ['E','Easy','Easy runs, long runs, warm-ups and cool-downs. Conversational.'],
+ ['I','Interval','400m reps and the fastest bits of interval sessions.'],
+ ['T','Tempo','Comfortably hard. You could say a few words, not sentences.'],
+ ['R','Race','Your goal half marathon pace.']];
+const DEFZ=[{z:1,min:0,max:124,name:'Recovery',use:'Warm-up, cool-down, walking rests'},{z:2,min:125,max:154,name:'Endurance',use:'Easy runs and long runs'},{z:3,min:155,max:169,name:'Steady',use:'Steady and progression running'},{z:4,min:170,max:184,name:'Threshold',use:'Tempo runs and race pace'},{z:5,min:185,max:null,name:'Max',use:'Short intervals and hill reps'}];
+const OFF=()=>srv&&srv.hr&&srv.hr.readsHighBy!=null?srv.hr.readsHighBy:10;
+const ZONES=()=>(srv&&srv.hr&&srv.hr.zones)||DEFZ;
+const hrReal=list=>{let w=0,t=0;for(const r of list)if(r.hr&&r.sec){t+=r.hr*r.sec;w+=r.sec}return w?Math.round(t/w-OFF()):null};
+function P(){const p=state.paces;return{E:p.E,I:p.I,T:p.T,R:p.R,K:p.I+10,S:Math.round((p.E+p.R)/2),O:p.T-15,U:p.T+15,F:p.I-15}}
+const PN={E:'easy',I:'interval',T:'tempo',R:'race',K:'800m/1km',S:'steady',O:'over',U:'under',F:'fast'};
+function parsePace(v){const m=String(v).trim().match(/^(\d{1,2}):([0-5]\d)$/);return m?(+m[1])*60+(+m[2]):null}
+
+// ---------- workout recipes ----------
+// Each step: [text, miles or null, pace key or null, effort note]
+function recipe(w){
+  const n=w.name.toLowerCase(), d=w.mi, wu=d>=2.4?0.75:0.5, main=r2(Math.max(d-2*wu,0.5));
+  const W=['Warm up easy',wu,'E',''], C=['Cool down easy',wu,'E',''];
+  const reps=(len)=>Math.max(2,Math.round(main/len));
+  let why='',steps=[],tip='';
+  if(w.kind==='race'){
+    why='Race day. Start controlled and save your push for the last 5K.';
+    steps=[['Miles 1 to 3: settle in, a little slower than race pace',3,'R+10',''],['Miles 4 to 10: lock in race pace',7,'R',''],['Last 5K: hold on, then push if you feel good',3.1,'R','or faster']];
+    tip='No new shoes, gels or breakfast on race day. Use what you tested on your long runs.';
+  }else if(/400m repeats/.test(n)){
+    const k=reps(0.2486);
+    why='Short, fast reps build speed and running economy. They should feel hard but controlled, not an all-out sprint.';
+    steps=[W,[k+' × 400m fast, with 90 seconds walking or standing rest between each',r2(k*0.2486),'I',''],C];
+    tip='Try to run every rep at the same pace. If the last one is much slower than the first, start a bit easier next time.';
+  }else if(/800m-400m-200m/.test(n)){
+    const k=Math.max(1,Math.round(main/0.87));
+    why='Each set gets shorter and faster, so you practise speeding up when you are already tired.';
+    steps=[W,[k+(k>1?' sets':' set')+' of 800m, then 400m, then 200m, with 90 seconds rest after each rep and 2 minutes between sets',r2(k*0.87),null,''],
+      ['  800m reps',null,'K',''],['  400m reps',null,'I',''],['  200m reps',null,'F',''],C];
+  }else if(/800m repeats/.test(n)){
+    const k=reps(0.497);
+    why='Longer reps build the ability to hold a strong pace for several minutes.';
+    steps=[W,[k+' × 800m, with 2 minutes easy jogging or walking between each',r2(k*0.497),'K',''],C];
+  }else if(/1km repeats/.test(n)){
+    const k=reps(0.621);
+    why='Kilometre reps sit between speed work and tempo. They teach you to hold a hard effort steadily.';
+    steps=[W,[k+' × 1km, with 2 minutes easy jogging between each',r2(k*0.621),'K',''],C];
+  }else if(/pyramid/.test(n)){
+    why='Reps climb up then back down in length, so you work at several speeds in one session.';
+    steps=[W,['200m, 400m, 800m, 1200m, 800m, 400m, 200m, with 60 to 90 seconds rest after each',2.49,null,''],
+      ['  200m and 400m reps',null,'I',''],['  800m reps',null,'K',''],['  1200m rep',null,'T','a touch faster than tempo is fine'],C];
+  }else if(/over and unders/.test(n)){
+    const len=/1km/.test(n)?0.621:/mile/.test(n)?1:0.2486, lab=/1km/.test(n)?'1km':/mile/.test(n)?'1 mile':'400m', k=reps(len);
+    why='You switch between just above and just below tempo pace without stopping. This trains your body to clear fatigue while still running hard.';
+    steps=[W,[k+' × '+lab+', no stopping, alternating:',r2(k*len),null,''],['  "Over": a bit faster than tempo',null,'O',''],['  "Under": a bit slower than tempo',null,'U',''],C];
+    tip='Keep moving the whole time. The "under" sections are where you recover, so don\'t slow down to easy pace.';
+  }else if(/rolling (400|800)/.test(n)){
+    const len=/800/.test(n)?0.497:0.2486, lab=/800/.test(n)?'800m':'400m', k=reps(len*2);
+    why='Hard reps with "float" recoveries instead of stopping. This builds speed while keeping your heart rate up.';
+    steps=[W,[k+' × ('+lab+' hard, then '+lab+' float), no stopping',r2(k*len*2),null,''],['  Hard',null,/800/.test(n)?'K':'I',''],['  Float',null,'S',''],C];
+  }else if(/tempo\s*([\d.]+)\s*(mi|miles?)/.test(n)){
+    const t=+n.match(/tempo\s*([\d.]+)/)[1], w2=r2(Math.max((d-t)/2,0.3));
+    why='A sustained, comfortably hard effort. This is one of the best sessions for half marathon fitness.';
+    steps=[['Warm up easy',w2,'E',''],[t+' miles continuous at tempo',t,'T',''],['Cool down easy',w2,'E','']];
+  }else if(/steady into tempo/.test(n)){
+    why='You start steady and finish at tempo, so you learn to pick up the pace on tired legs.';
+    steps=[W,['First half steady',r2(main/2),'S',''],['Second half tempo, no break',r2(main/2),'T',''],C];
+  }else if(/repeating progressive/.test(n)){
+    const k=Math.max(1,Math.round(main/0.75));
+    why='Short blocks that each speed up from easy to tempo, repeated. A gentle way into faster running.';
+    steps=[W,[k+' × (0.25 mi easy, 0.25 mi steady, 0.25 mi tempo), no stopping',r2(k*0.75),null,''],['  Easy',null,'E',''],['  Steady',null,'S',''],['  Tempo',null,'T',''],C];
+  }else if(/progression/.test(n)){
+    why='Each third is faster than the last. Finish strong, not exhausted.';
+    steps=[['First third easy',r2(d/3),'E',''],['Middle third steady',r2(d/3),'S',''],['Last third tempo',r2(d/3),'T','']];
+  }else if(/drop set hill/.test(n)){
+    why='Hill reps that get shorter as you go. Hills build leg strength and power with less pounding than flat speed work.';
+    steps=[W,['Uphill: 2 × 90 s, 2 × 60 s, 2 × 45 s, 2 × 30 s, hard effort, jogging back down to recover',null,null,'Run by effort, not pace. Aim for an effort around your interval pace.'],C];
+    tip='Treadmill: 5 to 6% incline for each rep at about tempo speed, then drop to 1% at easy speed to recover.';
+  }else if(/hill repeats/.test(n)){
+    why='Hill reps build leg strength and power, which help you push on the hills and in the final miles.';
+    steps=[W,['8 × 60 s hard uphill, jogging back down to recover',null,null,'Run by effort. Drive your knees and arms, and stay tall.'],['Easy running to make up the distance',r2(Math.max(main-1.2,0)),'E',''],C];
+    tip='Treadmill: 6% incline for each 60 s rep at about tempo speed, then 1% at easy speed for about 90 s.';
+  }else if(/hilly progressive/.test(n)){
+    why='A long run on a hilly route that speeds up in the second half. It builds strength and finishing pace.';
+    steps=[['First half easy',r2(d/2),'E',''],['Next third of the run steady',r2(d/3),'S',''],['Last part close to race pace',r2(d/6),'R','']];
+    tip='Treadmill: change the incline between 1 and 4% every half mile or so to mimic hills.';
+  }else if(/block long run/.test(n)){
+    why='A long run with a faster block at the end, to practise holding pace when your legs are tired.';
+    steps=[['First 60% easy',r2(d*0.6),'E',''],['Last 40% steady',r2(d*0.4),'S','']];
+  }else if(/race practice/.test(n)){
+    why='A dress rehearsal. Run a big chunk at goal pace, and test your race-day shoes, gels and breakfast.';
+    steps=[['Easy start',r2(d*0.4),'E',''],['Race pace',r2(d*0.4),'R',''],['Easy finish',r2(d*0.2),'E','']];
+  }else if(/fartlek/.test(n)){
+    why='Easy running with short pickups, to keep your legs sharp during the taper without tiring you out.';
+    steps=[W,['6 × 1 min quick, then 1 min easy, no stopping',r2(main),null,''],['  Quick',null,'K',''],['  Easy',null,'E',''],C];
+  }else if(w.kind==='long'){
+    why='Long runs build the endurance for 13.1 miles. Keep them easy: finishing matters more than speed.';
+    steps=[['Whole run easy and relaxed',d,'E','up to 30 s/mi slower is fine']];
+    tip='Practise with water and a gel on runs over an hour.';
+  }else{
+    why='Easy runs build your aerobic base and help you recover. Keep them truly easy: you should be able to chat.';
+    steps=[['Whole run easy',d,'E','']];
+  }
+  return{why,steps,tip};
+}
+function paceOf(key){const p=P();if(!key)return null;const m=key.match(/^([A-Z])([+-]\d+)?$/);return p[m[1]]+(m[2]?+m[2]:0)}
+
+// ---------- status ----------
+function byDate(){const m={};for(const r of runs)(m[r.date]??=[]).push(r);return m}
+function st(date,plannedMi,list){
+  const got=list.reduce((a,r)=>a+r.mi,0);
+  if(got>=plannedMi*0.9)return['ok','Done'];
+  if(got>0)return['part','Partial'];
+  if(date<today)return['miss','Missed'];
+  return null;
+}
+function dayPlan(it,d){return it.filter(x=>!x.removed&&x.date===d)}
+
+let openW=null;
+document.addEventListener('toggle',e=>{const d=e.target;if(!openW||!d.matches||!d.matches('#weeks details.wk'))return;const i=[...d.parentNode.children].indexOf(d);d.open?openW.add(i):openW.delete(i)},true);
+function render(){
+  for(const r of runs){const o=srv&&srv.runOverrides&&r.id&&srv.runOverrides[r.id];if(o&&r.sec){r.mi=r.sec/o.pace;r.tm=true}}
+  const it=items(), live=it.filter(x=>!x.removed), bd=byDate();
+  const planned=new Set(live.map(p=>p.date));
+  const cw=Math.min(Math.max(wkOf(today),1),WEEKS);
+  const toDate=live.filter(p=>p.date<=today);
+  const done=toDate.filter(p=>{const s=st(p.date,dayPlan(it,p.date).reduce((a,x)=>a+x.mi,0),bd[p.date]||[]);return s&&s[0]==='ok'}).length;
+  const inPlan=runs.filter(r=>r.date>=START), tot=inPlan.reduce((a,r)=>a+r.mi,0), longest=Math.max(0,...inPlan.map(r=>r.mi));
+  $('stats').innerHTML=[
+    ['acc','Week '+cw+' of '+WEEKS,'current week'],
+    ['',Math.max(0,Math.round((pd(RACE)-pd(today))/864e5))+' days','to race day, Apr 25'],
+    ['',done+' / '+toDate.length,'planned runs done']
+  ].map(([c,b,s])=>`<div class="stat ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+
+  const chip=(p)=>`<button class="w" data-id="${p.id}" style="--c:var(--${p.kind})"><span class="n">${esc(p.name)}</span><span class="m">${p.mi} mi · ${KIND[p.kind]}${p.date!==p.orig?' · moved':''}</span></button>`;
+  const hrLine=(ps,list)=>{
+    const hr=hrReal(list);if(hr==null)return'';
+    const hot=ps.some(x=>x.kind==='easy'||x.kind==='long')&&hr>ZONES()[1].max;
+    return `<div class="act hr${hot?' hot':''}" title="Average heart rate, with your watch's ${OFF()} bpm error removed">♥ ${hr} bpm${hot?' · high for easy':''}</div>`;
+  };
+  const cell=(d,i,dateObj)=>{
+    const ps=dayPlan(it,d), list=bd[d]||[];
+    const got=list.reduce((a,r)=>a+r.mi,0), pm=ps.reduce((a,x)=>a+x.mi,0);
+    const s=ps.length?st(d,pm,list):(got?['extra','Extra']:null);
+    const sec=list.reduce((a,r)=>a+(r.sec||0),0);
+    const a=(got||s)?`<div class="act">${s?`<span class="pill ${s[0]}">${s[1]}</span> `:''}${got?got.toFixed(2)+' mi'+(sec?' · '+pace(got,sec):''):''}</div>`:'';
+    return `<div class="day${d===today?' today':''}" data-date="${d}"><div class="dh"><div class="dn">${DN[i]}${i?'':''}</div><div class="dd">${dateObj.getDate()}</div></div>${ps.length?ps.map(chip).join(''):'<div class="rest">Rest</div>'}${a}${hrLine(ps,list)}</div>`;
+  };
+  // bars + schedule
+  const wk=i=>{const a=add(pd(START),i*7);return[a,add(a,6),ymd(a),ymd(add(a,6))]};
+  let maxP=1; for(let i=0;i<WEEKS;i++){const[, ,A,B]=wk(i);maxP=Math.max(maxP,live.filter(p=>p.date>=A&&p.date<=B).reduce((x,p)=>x+p.mi,0),runs.filter(r=>r.date>=A&&r.date<=B).reduce((x,r)=>x+r.mi,0))}
+  const rows=[],wkHtml=[];
+  if(!openW)openW=new Set([cw-1]);
+  for(let i=0;i<WEEKS;i++){
+    const[a,b,A,B]=wk(i);
+    const wpl=it.filter(p=>p.date>=A&&p.date<=B), wlive=wpl.filter(p=>!p.removed);
+    const wr=runs.filter(r=>r.date>=A&&r.date<=B);
+    const Pm=wlive.reduce((x,p)=>x+p.mi,0), R=wr.reduce((x,r)=>x+r.mi,0);
+    rows.push(`<div class="bar${i+1===cw?' cur':''}"><span>Wk ${i+1}</span><div class="t"><div class="p" style="width:${Pm/maxP*100}%"></div><div class="a" style="width:${R/maxP*100}%"></div></div><span class="v"><b>${R.toFixed(1)}</b> / ${Pm.toFixed(1)} mi</span></div>`);
+    const grid=DN.map((dn,j)=>cell(ymd(add(a,j)),j,add(a,j))).join('');
+    const gone=wpl.filter(p=>p.removed).map(p=>`<button class="link w" data-id="${p.id}" style="--c:var(--${p.kind})">${esc(p.name)}</button>`).join(' ');
+    wkHtml.push(`<details class="wk"${openW.has(i)?' open':''}><summary><h3>Week ${i+1}</h3><span>${fmt(a)} to ${fmt(b)}</span><span>${R.toFixed(1)} / ${Pm.toFixed(1)} mi</span>${i+1===cw?'<span class="tag">this week</span>':''}</summary><div class="week">${grid}</div>${gone?`<p class="gone">Removed (tap to restore): ${gone}</p>`:''}</details>`);
+  }
+  $('bars').innerHTML=rows.join('');
+  $('weeks').innerHTML=wkHtml.join('');
+  renderPaces();renderFit();renderZones();renderData();
+  if(openId)fillDialog(openId);
+}
+
+function renderZones(){
+  const off=OFF();
+  $('zoneBox').innerHTML=`<table class="zt"><thead><tr><th>Zone</th><th>Real heart rate</th><th>Your watch shows</th><th>Use</th></tr></thead><tbody>${ZONES().map(z=>`<tr><td><span class="zd z${z.z}"></span>${z.z} · ${esc(z.name)}</td><td class="num">${z.max==null?z.min+'+':z.min===0?'up to '+z.max:z.min+'–'+z.max}</td><td class="num"><b>${z.max==null?(z.min+off)+'+':z.min===0?'up to '+(z.max+off):(z.min+off)+'–'+(z.max+off)}</b></td><td>${esc(z.use)}</td></tr>`).join('')}</tbody></table><p class="empty">Your watch reads about ${off} bpm high, so the watch column adds ${off} to each zone.</p>`;
+}
+function renderPaces(){
+  const g=$('paceGrid'); if(g.dataset.built){for(const[k]of PACE_INFO){const e=$('pace'+k);if(document.activeElement!==e)e.value=mmss(state.paces[k]);$('tm'+k).textContent=mph(state.paces[k])+' mph on the treadmill'}return}
+  g.dataset.built=1;
+  g.innerHTML=PACE_INFO.map(([k,l,h])=>`<div class="pc"><div><label for="pace${k}">${l} /mi</label><input id="pace${k}" inputmode="numeric" value="${mmss(state.paces[k])}" title="${esc(h)}"></div><small id="tm${k}">${mph(state.paces[k])} mph on the treadmill</small></div>`).join('');
+  for(const[k]of PACE_INFO)$('pace'+k).addEventListener('change',e=>{const v=parsePace(e.target.value);if(v&&v>=240&&v<=1200){if(v!==state.paces[k]&&srv)srv.paceHistory.push({date:today,source:'manual',paces:{...state.paces,[k]:v},changes:[{k,from:state.paces[k],to:v}]});state.paces[k]=v;save();render()}else e.target.value=mmss(state.paces[k])});
+}
+
+// ---------- dialog ----------
+let openId=null;
+function fillDialog(id){
+  const w=items().find(x=>x.id===id); if(!w)return;
+  const rc=recipe(w);
+  $('dKind').textContent=KIND[w.kind]; $('dKind').style.color=`var(--${w.kind})`;
+  $('dTitle').textContent=w.name;
+  $('dMeta').textContent=fmtL(pd(w.date))+' · '+w.mi+' mi'+(w.removed?' · removed from your plan':'')+(w.date!==w.orig?' · originally '+fmtL(pd(w.orig)):'');
+  {
+    const named=rc.steps.filter(x=>x[2]&&paceOf(x[2])), keys=[...new Set(named.map(x=>x[2]))];
+    const ex=k=>{const p=paceOf(k);return `<b>${mmss(p)}/mi</b> outside · <b>${mph(p)} mph</b> treadmill`};
+    const label=k=>{const m=k.match(/^([A-Z])([+-]\d+)?$/);return PN[m[1]]+(m[2]?' '+m[2].replace('-','−')+' sec':'')};
+    const secs=rc.steps.reduce((a,x)=>a+(x[1]&&x[2]&&paceOf(x[2])?x[1]*paceOf(x[2]):0),0);
+    let h='';
+    if(keys.length===1){h=`<div class="big">${mmss(paceOf(keys[0]))}/mi</div><div class="row"><span>${ex(keys[0])}</span></div>`}
+    else if(keys.length){h='<div class="row">'+keys.map(k=>`<span>${esc(label(k))}: ${ex(k)}</span>`).join('')+'</div>'}
+    if(secs)h+=`<p>About ${dur(secs)} at these paces${keys.length>1?' (excluding rests)':''}.</p>`;
+    if(keys.includes('E')&&named.length&&(w.kind==='easy'||w.kind==='long')){const z=ZONES()[1];h+=`<p>Heart rate: stay in zone 2, ${z.min}–${z.max} bpm real, which is ${z.min+OFF()}–${z.max+OFF()} on your watch (it reads ~${OFF()} high). If pace and heart rate disagree, go by heart rate.</p>`}
+    $('dPace').innerHTML=h;$('dPace').hidden=!h;
+  }
+  $('dSteps').innerHTML=rc.steps.map(([t,mi,k,note])=>{
+    const sub=t.startsWith('  '); const ps=paceOf(k);
+    const paceTxt=ps?`<span class="pz"><b>${mmss(ps)}/mi</b> outside · <b>${mph(ps)} mph</b> treadmill</span>`:'';
+    return `<li class="${sub?'sub':''}"><span class="st">${esc(t.trim())}${mi?` <em>${mi} mi</em>`:''}</span>${paceTxt}${note?`<span class="nt">${esc(note)}</span>`:''}</li>`;
+  }).join('');
+  $('dTip').textContent=rc.tip||'';$('dTip').hidden=!rc.tip;
+  $('dStepsBox').hidden=rc.steps.length<=1&&!rc.tip;
+  const rl=(byDate()[w.date]||[]);
+  if(rl.length&&!w.removed){const got=rl.reduce((a,r)=>a+r.mi,0),sec=rl.reduce((a,r)=>a+(r.sec||0),0);$('dDone').innerHTML='<p class="donebox"></p>';$('dDone').firstChild.textContent='On Strava that day: '+got.toFixed(2)+' mi'+(sec?' in '+dur(sec)+', '+pace(got,sec):'')+(hrReal(rl)!=null?', heart rate '+hrReal(rl)+' bpm':'')+(rl.some(r=>r.tm)?' (treadmill pace)':'')+'.'}
+  else $('dDone').innerHTML='';
+  $('dRemove').textContent=w.removed?'Put back in plan':'Remove';
+  $('dReset').hidden=w.date===w.orig;
+
+}
+function openDlg(id){openId=id;fillDialog(id);const d=$('dlg');if(!d.open)d.showModal()}
+$('dClose').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('close',()=>{openId=null});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+document.addEventListener('click',e=>{const b=e.target.closest('button.w');if(b&&b.dataset.id)openDlg(b.dataset.id)});
+$('dRemove').addEventListener('click',()=>{if(state.removed[openId])delete state.removed[openId];else state.removed[openId]=true;save();render()});
+$('dReset').addEventListener('click',()=>{delete state.moves[openId];save();render()});
+
+// ---------- drag and drop (pointer based: mouse, pen and touch) ----------
+{
+let cand=null,ghost=null,over=null,suppress=false;
+const dayAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest('.day[data-date]')};
+const clear=()=>{document.querySelectorAll('.dragging').forEach(x=>x.classList.remove('dragging'));document.querySelectorAll('.day.over').forEach(x=>x.classList.remove('over'));document.querySelectorAll('.dragghost').forEach(x=>x.remove());ghost=null;over=null;document.body.style.userSelect=''};
+function begin(x,y){
+  const r=cand.el.getBoundingClientRect();
+  ghost=cand.el.cloneNode(true);ghost.className='w dragghost';ghost.style.cssText=`--c:${cand.el.style.getPropertyValue('--c')};width:${r.width}px;left:${r.left}px;top:${r.top}px`;
+  cand.dx=x-r.left;cand.dy=y-r.top;document.body.appendChild(ghost);cand.el.classList.add('dragging');cand.on=true;document.body.style.userSelect='none';
+}
+document.addEventListener('pointerdown',e=>{
+  if(e.button>0)return;const el=e.target.closest('button.w[data-id]');if(!el||el.classList.contains('link'))return;
+  if(cand){clearTimeout(cand.timer);cand=null}clear();
+  cand={el,id:el.dataset.id,x:e.clientX,y:e.clientY,on:false,touch:e.pointerType==='touch',t:Date.now()};
+  if(cand.touch)cand.timer=setTimeout(()=>{if(cand&&!cand.on){begin(cand.x,cand.y);navigator.vibrate&&navigator.vibrate(15)}},300);
+});
+document.addEventListener('pointermove',e=>{
+  if(!cand)return;
+  if(e.pointerType==='mouse'&&e.buttons===0){clearTimeout(cand.timer);cand=null;clear();return}
+  if(!cand.on){
+    const moved=Math.hypot(e.clientX-cand.x,e.clientY-cand.y);
+    if(cand.touch){if(moved>10){clearTimeout(cand.timer);cand=null}return}
+    if(moved<6)return;begin(e.clientX,e.clientY);
+  }
+  e.preventDefault();
+  ghost.style.left=(e.clientX-cand.dx)+'px';ghost.style.top=(e.clientY-cand.dy)+'px';
+  const d=dayAt(e.clientX,e.clientY);
+  if(d!==over){if(over)over.classList.remove('over');over=d;if(d)d.classList.add('over')}
+  const m=70;if(e.clientY<m)scrollBy(0,-14);else if(e.clientY>innerHeight-m)scrollBy(0,14);
+});
+document.addEventListener('touchmove',e=>{if(cand&&cand.on)e.preventDefault()},{passive:false});
+function finish(e,ok){
+  if(!cand)return;clearTimeout(cand.timer);
+  const was=cand.on,id=cand.id;
+  const d=ok&&was?dayAt(e.clientX,e.clientY):null;
+  cand=null;clear();
+  if(was){suppress=true;setTimeout(()=>suppress=false,0)}
+  if(d){const v=d.dataset.date;if(v===id)delete state.moves[id];else state.moves[id]=v;save();render()}
+}
+document.addEventListener('pointerup',e=>finish(e,true));
+document.addEventListener('pointercancel',e=>finish(e,false));
+document.addEventListener('click',e=>{if(suppress){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('contextmenu',e=>{if(cand&&cand.on)e.preventDefault()});
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('button.w'))e.preventDefault()});
+}
+
+// ---------- saving ----------
+let saving=false,again=false;
+async function save(){
+  if(srv)return saveSrv();
+  try{localStorage.setItem('hm-plan-state',JSON.stringify({moves:state.moves,removed:state.removed,paces:state.paces,paceVer:PACE_VER}))}catch(e){}
+  if(!docRef){$('saveNote').textContent=loaded?'Changes saved in this browser.':'Still connecting. Your change will be saved once the page connects.';if(!loaded)again=true;return}
+  if(saving){again=true;return}
+  saving=true;
+  try{await docRef.set({moves:state.moves,removed:state.removed,paces:state.paces,updated:Date.now()});$('saveNote').textContent='Changes saved.'}
+  catch(e){$('saveNote').textContent='Couldn\'t save that change. Try again in a moment.'}
+  saving=false; if(again){again=false;save()}
+}
+(async()=>{
+  const t=setTimeout(()=>{if(!loaded){loaded=true;$('saveNote').textContent='Couldn\'t reach saved changes. Edits will reset on reload.'}},10000);
+  try{
+    db=await window.claude?.use?.('db');
+    if(!db){clearTimeout(t);loaded=true;return}
+    docRef=db.doc('settings/main');
+    docRef.onSnapshot(snap=>{
+      if(snap.metadata&&snap.metadata.fromCache&&!snap.exists)return;
+      clearTimeout(t);loaded=true;
+      if(snap.exists){const d=snap.data();state={moves:{...(d.moves||{})},removed:{...(d.removed||{})},paces:{...DEF,...(d.paces||{})}};render()}
+      if(again){again=false;save()}
+    },()=>{clearTimeout(t);loaded=true});
+  }catch(e){clearTimeout(t);loaded=true}
+})();
+
+// ---------- bottom navigation ----------
+{
+  const btns=document.querySelectorAll('#nav button'), pages=['plan','paces','mileage','assistant'];
+  const show=(p,scroll)=>{btns.forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));
+    try{sessionStorage.setItem('hm-page',p)}catch(e){}
+    if(scroll)scrollTo(0,0)};
+  btns.forEach(b=>b.addEventListener('click',()=>show(b.dataset.p,true)));
+  let start='plan';try{const v=sessionStorage.getItem('hm-page');if(pages.includes(v))start=v}catch(e){}
+  show(start,false);
+}
+
+// ---------- plan-state.json (via server.js) ----------
+const adopt=d=>{srv=d;if(SA)runs=(d.runs||[]).filter(r=>r.date>=START).map(r=>({...r}));state={moves:{...d.moves},removed:{...d.removed},miles:{...(d.miles||{})},paces:{...DEF,...d.paces}}};
+let sSaving=false,sAgain=false;
+async function saveSrv(){
+  if(SA){persistLocal();return}
+  if(sSaving){sAgain=true;return}
+  sSaving=true;
+  try{
+    const r=await fetch('/api/state',{method:'PUT',headers:{'Content-Type':'application/json','X-HM':'1'},body:JSON.stringify({rev:srv.rev,moves:state.moves,removed:state.removed,miles:state.miles||{},paces:state.paces,proposals:srv.proposals,paceHistory:srv.paceHistory})});
+    const j=await r.json();
+    if(r.status===409){adopt(j.state);render();$('saveNote').textContent='Your planning agents changed the plan just now. Reloaded it, so please redo your last change.'}
+    else if(r.ok){srv=j;$('saveNote').textContent=''}
+    else $('saveNote').textContent='Couldn\'t save that change. Is server.js still running?';
+  }catch(e){$('saveNote').textContent='Couldn\'t reach server.js. Your last change was not saved.'}
+  sSaving=false;if(sAgain){sAgain=false;saveSrv()}
+}
+async function loadSrv(first){
+  if(SA)return;
+  try{
+    const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok){if(first)startStandalone();return}
+    const d=await r.json();
+    if(first||!srv||d.rev!==srv.rev){adopt(d);render();if(first)$('saveNote').textContent=''}
+  }catch(e){if(first)startStandalone()}
+}
+
+// ---------- standalone (phone app): state lives in localStorage ----------
+const getKey=()=>{try{return localStorage.getItem('hm-key')||''}catch(e){return''}};
+const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,5000)};
+function freshSrv(){return{rev:1,race:RACE,goal:{lo:540,hi:570,target:555},hr:{readsHighBy:10,until:null,zones:DEFZ},paces:{...DEF},
+  autoPaces:{keys:['I','T'],holdUntil:'2026-12-28',maxStepSec:5,minDaysBetween:6},fitness:null,moves:{},removed:{},miles:{},proposals:[],paceHistory:[],
+  runOverrides:{},notTm:{},effortChecked:{},stravaSync:0,chat:[],lastAssistant:null,runs:[],evidence:{efforts:[]}}}
+function persistLocal(){
+  Object.assign(srv,{moves:state.moves,removed:state.removed,miles:state.miles||{},paces:state.paces});
+  srv.rev=(srv.rev||0)+1;srv.updated=new Date().toISOString().slice(0,19);
+  try{localStorage.setItem(KEY,JSON.stringify(srv));$('saveNote').textContent=''}
+  catch(e){$('saveNote').textContent='Could not save on this phone (storage is full or blocked).'}
+}
+function startStandalone(){
+  if(SA)return;SA=true;
+  let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  if(!d||!d.paces){d=freshSrv();
+    try{const ls=JSON.parse(localStorage.getItem('hm-plan-state')||'null');if(ls&&ls.paceVer===PACE_VER){d.moves=ls.moves||{};d.removed=ls.removed||{};Object.assign(d.paces,ls.paces||{})}}catch(e){}}
+  d={...freshSrv(),...d};
+  adopt(d);
+  $('logRun').hidden=false;$('dataBox').hidden=false;$('cbDomain').textContent=location.hostname;
+  $('status').textContent='Saved on this phone only.';
+  autoPaces();render();handleCallback();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sload().refresh&&Date.now()-(srv.stravaSync||0)>30*60e3)stravaSync(false)});
+  if(sload().refresh&&Date.now()-(srv.stravaSync||0)>30*60e3)stravaSync(false);
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+function autoPaces(){
+  if(!SA||!window.PaceCore)return;
+  const last=(srv.runs||[]).map(r=>r.date).sort().pop()||null;
+  const d=PaceCore.decide(srv,srv.evidence||{efforts:[]},today,last);
+  if(d.action!=='update')return;
+  const next=PaceCore.apply(srv,d,today);
+  adopt(next);persistLocal();
+  if(d.changes.length)toast('Paces updated: '+d.changes.map(c=>`${PN[c.k]||c.k} ${mmss(c.from)} to ${mmss(c.to)}`).join(', '));
+}
+// ---- Strava, straight from the phone (your own Strava API app; keys stay in this browser) ----
+const SKEY='hm-strava',EFFORT={'1k':'1k','1 mile':'mile','2 mile':'2mi','5k':'5k','10k':'10k'};
+const sload=()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'null')||{}}catch(e){return{}}};
+const ssave=o=>{try{localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){}};
+const sMsg=m=>{$('sMsg').textContent=m};
+function stravaAuthUrl(){const t=sload();return'https://www.strava.com/oauth/authorize?'+new URLSearchParams({client_id:t.id,redirect_uri:location.origin+location.pathname,response_type:'code',approval_prompt:'auto',scope:'activity:read_all',state:'hm-strava'})}
+async function stravaPost(body){const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',body:new URLSearchParams(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Strava answered '+r.status);return j}
+async function stravaExchange(code){const t=sload();const j=await stravaPost({client_id:t.id,client_secret:t.secret,code,grant_type:'authorization_code'});ssave({...t,access:j.access_token,refresh:j.refresh_token,exp:j.expires_at})}
+async function stravaAccess(){
+  const t=sload();if(!t.refresh)throw new Error('Strava is not connected yet.');
+  if(t.exp>Date.now()/1000+120)return t.access;
+  const j=await stravaPost({client_id:t.id,client_secret:t.secret,grant_type:'refresh_token',refresh_token:t.refresh});
+  ssave({...t,access:j.access_token,refresh:j.refresh_token,exp:j.expires_at});return j.access_token;
+}
+async function sget(path){
+  const r=await fetch('https://www.strava.com/api/v3'+path,{headers:{Authorization:'Bearer '+await stravaAccess()}});
+  const j=await r.json().catch(()=>null);
+  if(r.status===429)throw new Error('Strava says too many requests. Try again in 15 minutes.');
+  if(!r.ok)throw new Error((j&&j.message)||'Strava answered '+r.status);
+  return j;
+}
+function handleCallback(){
+  const q=new URLSearchParams(location.search);if(q.get('state')!=='hm-strava')return;
+  const code=q.get('code'),err=q.get('error');history.replaceState(null,'',location.pathname);
+  const t=sload();$('cbBox').hidden=false;$('cbCode').hidden=true;$('cbCopy').hidden=true;
+  if(!code){$('cbText').textContent='Strava did not give access ('+(err||'cancelled')+'). Close this page and tap Save and connect again.';return}
+  if(t.id&&t.secret){
+    $('cbText').textContent='Finishing the connection…';
+    stravaExchange(code).then(()=>{$('cbText').textContent='Strava is connected. You can close this page.';render();stravaSync(false)}).catch(e=>{$('cbText').textContent='Could not finish connecting: '+e.message})
+  }else{
+    $('cbCode').hidden=false;$('cbCopy').hidden=false;$('cbCode').value=code;
+    $('cbText').textContent='Strava approved. Copy this code, go back to the Half marathon app, and paste it in Paces, Data on this phone, Strava.';
+  }
+}
+$('cbCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('cbCode').value);$('cbCopy').textContent='Copied'}catch(e){$('cbCode').select()}});
+$('cbClose').addEventListener('click',()=>{$('cbBox').hidden=true});
+let syncing=false;
+async function stravaSync(manual){
+  if(!SA||syncing)return;
+  if(!sload().refresh){if(manual){toast('Connect Strava first.');document.querySelector('#nav button[data-p=paces]').click();$('stravaCard').scrollIntoView()}return}
+  syncing=true;$('sync').disabled=true;$('status').textContent='Syncing Strava…';
+  try{
+    const after=Math.floor(new Date(START+'T00:00:00').getTime()/1000)-86400;let acts=[];
+    for(let p=1;p<=10;p++){const a=await sget(`/athlete/activities?after=${after}&per_page=100&page=${p}`);acts=acts.concat(a);if(a.length<100)break}
+    const got=acts.map(norm).filter(Boolean).filter(r=>r.date>=START);
+    const had=new Set((srv.runs||[]).map(r=>r.id)),fresh=got.filter(r=>!had.has(r.id)).length;
+    if(got.length||!(srv.runs||[]).some(r=>/^\d+$/.test(r.id)))srv.runs=(srv.runs||[]).filter(r=>!/^\d+$/.test(r.id)).concat(got); // an empty answer never wipes runs already here
+    adopt(srv);
+    await stravaEfforts(got).catch(()=>{});
+    srv.stravaSync=Date.now();adopt(srv);persistLocal();autoPaces();render();
+    const need=got.filter(r=>r.tmc&&!(srv.runOverrides||{})[r.id]&&!(srv.notTm||{})[r.id]).length;
+    $('status').textContent='Strava synced '+new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    if(manual||fresh)toast(fresh?`${fresh} new run${fresh>1?'s':''} from Strava`+(need?`. ${need} may be a treadmill run: see Paces.`:''):'Strava is up to date');
+  }catch(e){$('status').textContent='Strava sync failed: '+e.message;if(manual)toast('Strava sync failed')}
+  finally{syncing=false;$('sync').disabled=false}
+}
+// Hard efforts (1k to 10k) from planned interval/tempo/hill/race days, never from treadmill runs: feeds the automatic Tempo/Interval update
+async function stravaEfforts(got){
+  srv.evidence=srv.evidence||{efforts:[]};srv.effortChecked=srv.effortChecked||{};
+  const it=items(),hard=['tempo','int','hill','race'];let calls=0;
+  for(const r of got){
+    if(srv.effortChecked[r.id])continue;
+    const age=(Date.parse(today)-Date.parse(r.date))/864e5;
+    if(r.tmc||(srv.runOverrides||{})[r.id]||age>28||!it.some(x=>!x.removed&&x.date===r.date&&hard.includes(x.kind))){srv.effortChecked[r.id]=1;continue}
+    if(calls++>=15)break;
+    const d=await sget('/activities/'+r.id);let best=null;
+    for(const e of d.best_efforts||[]){const type=EFFORT[e.name];if(!type)continue;const v=Fitness.vdot(Fitness.DIST[type],e.elapsed_time);if(!best||v>best.v)best={v,type,sec:e.elapsed_time}}
+    if(best&&!(srv.evidence.efforts||[]).some(x=>x.activityId===r.id))srv.evidence.efforts.push({date:r.date,type:best.type,sec:best.sec,activityId:r.id,avgHr:r.hr});
+    srv.effortChecked[r.id]=1;
+  }
+}
+$('sSave').addEventListener('click',()=>{
+  const id=$('sId').value.trim(),sec=$('sSecret').value.trim();
+  if(!/^\d{4,9}$/.test(id)||!/^[a-f0-9]{30,50}$/i.test(sec))return sMsg('Check the Client ID (a number) and the Client secret (about 40 letters and numbers).');
+  ssave({id,secret:sec});$('sSecret').value='';$('sCodeBox').hidden=false;
+  sMsg('Strava is opening. Approve access, then copy the code it shows and paste it here.');
+  if(!window.open(stravaAuthUrl(),'_blank'))location.href=stravaAuthUrl();
+});
+$('sCodeBtn').addEventListener('click',async()=>{
+  const raw=$('sCode').value.trim(),m=raw.match(/[?&]code=([^&\s]+)/),code=m?m[1]:raw;
+  if(!/^[\w-]{20,}$/.test(code))return sMsg('That does not look like the code from Strava.');
+  try{await stravaExchange(code);$('sCode').value='';$('sCodeBox').hidden=true;sMsg('Connected.');render();stravaSync(true)}catch(e){sMsg('Could not connect: '+e.message)}
+});
+$('sSync').addEventListener('click',()=>stravaSync(true));
+$('sDisc').addEventListener('click',()=>{try{localStorage.removeItem(SKEY)}catch(e){}sMsg('Disconnected. Your runs stay on this phone.');render()});
+document.addEventListener('click',e=>{
+  if(!SA)return;const row=e.target.closest('.runrow');
+  const sv=e.target.closest('[data-tmsave]'),no=e.target.closest('[data-tmno]');
+  if(sv){const p=parsePace(row.querySelector('input').value);if(!p||p<240||p>1200){toast('Enter the pace like 11:45');return}
+    srv.runOverrides=srv.runOverrides||{};srv.runOverrides[sv.dataset.tmsave]={pace:p,note:'Treadmill pace entered on the phone.'};adopt(srv);persistLocal();render()}
+  if(no){srv.notTm=srv.notTm||{};srv.notTm[no.dataset.tmno]=true;adopt(srv);persistLocal();render()}
+});
+async function askClaude(prompt){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:AbortSignal.timeout(90000),
+    headers:{'content-type':'application/json','x-api-key':getKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+  let j;try{j=await r.json()}catch(e){throw new Error('No answer from Claude (status '+r.status+').')}
+  if(!r.ok)throw new Error(r.status===401?'Anthropic rejected the API key. Change it in Paces, Data on this phone.':(j.error&&j.error.message)||'Claude returned an error ('+r.status+').');
+  return(j.content||[]).map(c=>c.text||'').join('');
+}
+const parseDur=v=>{v=String(v).trim();let m=v.match(/^(?:(\d+):)?(\d{1,2}):([0-5]\d)$/);if(m)return(+(m[1]||0))*3600+(+m[2])*60+(+m[3]);m=v.match(/^\d+(\.\d+)?$/);return m?Math.round(+v*60):null};
+function openRunDlg(){
+  $('runForm').reset();$('rDate').value=today;$('rDate').max=today;$('rErr').textContent='';$('fDist').hidden=false;$('fTpace').hidden=true;
+  $('runDlg').showModal();
+}
+$('logRun').addEventListener('click',openRunDlg);
+$('runCancel').addEventListener('click',()=>$('runDlg').close());
+$('rWhere').addEventListener('change',e=>{$('fDist').hidden=e.target.value==='tm';$('fTpace').hidden=e.target.value!=='tm'});
+$('runForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const bad=m=>{$('rErr').textContent=m};
+  const date=$('rDate').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today||date<START)return bad('Pick a date from '+fmt(pd(START))+' to today.');
+  const sec=parseDur($('rTime').value);if(!sec||sec<180||sec>43200)return bad('Enter the moving time like 28:30.');
+  let mi,tm=false;
+  if($('rWhere').value==='tm'){const p=parsePace($('rTpace').value);if(!p||p<240||p>1200)return bad('Enter the treadmill pace like 11:45.');mi=sec/p;tm=true}
+  else{mi=parseFloat($('rDist').value);if(!(mi>=0.2&&mi<=40))return bad('Enter the distance in miles, like 3.1.')}
+  let hr=null;if($('rHr').value.trim()){hr=Math.round(+$('rHr').value);if(!(hr>=60&&hr<=220))return bad('Heart rate should be between 60 and 220.')}
+  const id='m'+Date.now().toString(36);
+  let eff=null;const et=$('rEType').value;
+  if(et){const es=parseDur($('rETime').value);if(!es)return bad('Enter the time for the hard effort, like 8:40.');
+    const v=Fitness.vdot(Fitness.DIST[et],es);if(!(v>=15&&v<=85))return bad('That hard-effort time does not look right for that distance.');
+    eff={date,type:et,sec:es,activityId:id,avgHr:hr}}
+  srv.runs=(srv.runs||[]).concat([{id,date,name:'Run',mi:r2(mi),sec,hr,tm}]);
+  if(eff){srv.evidence=srv.evidence||{efforts:[]};srv.evidence.efforts=(srv.evidence.efforts||[]).concat([eff])}
+  adopt(srv);autoPaces();persistLocal();$('runDlg').close();render();toast('Run saved');
+});
+function renderData(){
+  if(!SA)return;
+  const rs=[...(srv.runs||[])].sort((a,b)=>a.date<b.date?1:-1).slice(0,12);
+  $('myRuns').innerHTML=rs.length?rs.map(r=>`<div class="runrow"><span>${esc(fmt(pd(r.date)))} · ${r2(r.mi)} mi · ${dur(r.sec)}${r.tm?' · treadmill':''}</span>${/^\d+$/.test(r.id)?'':`<button class="ghost sm" data-delrun="${esc(r.id)}" aria-label="Delete run on ${esc(r.date)}">Delete</button>`}</div>`).join(''):'<p>No runs yet.</p>';
+  if(document.activeElement!==$('offIn'))$('offIn').value=OFF();
+  $('keyState').textContent=getKey()?'A key is saved on this phone.':'No key saved yet. Add one in the Assistant tab.';
+  $('keyBox').hidden=!!getKey();
+  const t=sload(),on=!!t.refresh;
+  $('stravaState').textContent=on?'Connected. Last sync: '+(srv.stravaSync?new Date(srv.stravaSync).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'not yet')+'. It also syncs when you open the app.':t.id?'Keys saved. Finish by approving access in Strava and pasting the code.':'Not connected.';
+  $('sBtns').hidden=!on;$('stravaSetup').open=!on&&!$('stravaSetup').dataset.seen;
+  const need=(srv.runs||[]).filter(r=>r.tmc&&/^\d+$/.test(r.id)&&!(srv.runOverrides||{})[r.id]&&!(srv.notTm||{})[r.id]);
+  $('tmCard').hidden=!need.length;
+  $('tmList').innerHTML=need.map(r=>`<div class="runrow"><span>${esc(fmt(pd(r.date)))} · ${dur(r.sec)} · watch says ${r2(r.mi)} mi</span><span style="display:flex;gap:6px;align-items:center"><input class="tmin" inputmode="numeric" placeholder="11:45" aria-label="Treadmill pace per mile"><button class="sm" data-tmsave="${esc(r.id)}">Save</button><button class="ghost sm" data-tmno="${esc(r.id)}">Outside</button></span></div>`).join('');
+}
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-delrun]');
+  if(d&&SA){const id=d.dataset.delrun;srv.runs=srv.runs.filter(r=>r.id!==id);if(srv.evidence)srv.evidence.efforts=(srv.evidence.efforts||[]).filter(x=>x.activityId!==id);adopt(srv);persistLocal();render()}
+});
+$('offIn').addEventListener('change',e=>{const n=Math.round(+e.target.value);if(n>=0&&n<=30){srv.hr={...srv.hr,readsHighBy:n};persistLocal();render()}});
+$('keySave').addEventListener('click',()=>{const v=$('keyIn').value.trim();if(!/^sk-ant-[\w-]{20,}$/.test(v)){$('keyErr').textContent='That does not look like an Anthropic API key (it starts with sk-ant-).';return}
+  try{localStorage.setItem('hm-key',v)}catch(e){$('keyErr').textContent='Could not save the key on this phone.';return}
+  $('keyIn').value='';$('keyErr').textContent='';render()});
+$('keyRemove').addEventListener('click',()=>{try{localStorage.removeItem('hm-key')}catch(e){}render()});
+$('keyChange').addEventListener('click',()=>{try{localStorage.removeItem('hm-key')}catch(e){}render();document.querySelector('#nav button[data-p=assistant]').click();setTimeout(()=>$('keyIn').focus(),100)});
+async function exportData(){
+  const name='half-marathon-backup-'+today+'.json',file=new File([JSON.stringify({app:'hm-tracker',version:1,exported:new Date().toISOString(),state:srv})],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function importData(text){
+  let j;try{j=JSON.parse(text)}catch(e){return'That is not a valid backup (the text is not JSON).'}
+  const s=j&&(j.state||j);if(!s||typeof s!=='object'||!s.paces||!(+s.paces.E>0))return'That does not look like a tracker backup.';
+  const d={...freshSrv(),...s};
+  for(const k of['E','I','T','R']){const v=Math.round(+d.paces[k]);d.paces[k]=v>=240&&v<=1200?v:DEF[k]}
+  for(const k of['moves','removed','miles','runOverrides','notTm','effortChecked'])if(!d[k]||typeof d[k]!=='object'||Array.isArray(d[k]))d[k]={};
+  for(const k of['proposals','paceHistory','chat'])if(!Array.isArray(d[k]))d[k]=[];
+  d.runs=(Array.isArray(d.runs)?d.runs:[]).filter(r=>r&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&+r.sec>0&&+r.mi>=0).slice(0,2000)
+    .map(r=>({id:String(r.id||'').slice(0,40),date:r.date,name:String(r.name||'Run').slice(0,60),mi:+r.mi,sec:+r.sec,hr:+r.hr||null,tm:!!r.tm,tmc:!!r.tmc}));
+  d.evidence=d.evidence&&Array.isArray(d.evidence.efforts)?d.evidence:{efforts:[]};
+  if(!d.hr||typeof d.hr!=='object')d.hr=freshSrv().hr;if(!Array.isArray(d.hr.zones))d.hr.zones=DEFZ;
+  d.lastAssistant=null;d.rev=(srv.rev||0)+1;
+  adopt(d);persistLocal();render();return'Imported '+d.runs.length+' runs and your plan changes.';
+}
+$('expBtn').addEventListener('click',exportData);
+$('impBtn').addEventListener('click',()=>$('impFile').click());
+$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('impMsg').textContent=importData(await f.text());e.target.value=''});
+$('pasteBtn').addEventListener('click',()=>{$('impMsg').textContent=importData($('pasteBox').value);$('pasteBox').value=''});
+if(location.protocol.startsWith('http')){loadSrv(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadSrv(false)})}else setTimeout(startStandalone,0);
+
+function renderFit(){
+  const ps=srv?srv.proposals||[]:[];
+  $('suggBox').hidden=!ps.length;$('navDot').hidden=!ps.length;
+  $('suggList').innerHTML=ps.map(p=>{
+    let t,d;
+    if(p.type==='move'){const w=items().find(x=>x.id===p.workoutId);t=`Move ${w?w.name:'workout'} to ${fmtL(pd(p.to))}`;d=p.reason||''}
+    else if(p.type==='slower-pace'){t='Slow down '+p.changes.map(c=>`${c.k} to ${mmss(c.to)}/mi`).join(' and ');d=p.reason||''}
+    else {t=p.title||'Suggestion';d=p.reason||''}
+    return `<div class="sg"><div class="t"><b>${esc(t)}</b>${esc(d)}</div><button class="sm" data-acc="${esc(p.id)}">Accept</button><button class="ghost sm" data-dis="${esc(p.id)}">Dismiss</button></div>`}).join('');
+  renderChat();
+}
+
+// ---------- assistant chat ----------
+let chatBusy=false,chatErr=null,chatPending=null;
+const CHIPS=['I missed my Friday long run, adjust next week','Move this week\'s Thursday run to Saturday','Make next week 20% shorter'];
+const toBottom=()=>setTimeout(()=>{if($('p-assistant').classList.contains('on'))scrollTo(0,document.body.scrollHeight)},30);
+function renderChat(){
+  const box=$('chatLog');
+  if(!srv){box.innerHTML='<p class="empty">Open the page through node server.js (http://localhost:8765) to use the assistant.</p>';$('chatForm').hidden=true;return}
+  $('chatForm').hidden=false;
+  const ms=srv.chat||[];
+  let h=(!ms.length&&!chatPending)?`<p class="empty">Tell me what changed and I'll adjust your plan. You can undo any change.</p><div class="chips">${CHIPS.map(c=>`<button data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:'';
+  h+=ms.map(m=>m.role==='user'?`<div class="msg u">${esc(m.text)}</div>`:`<div class="msg a">${esc(m.text)}${m.changes&&m.changes.length?`<ul class="chg">${m.changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}${m.undone?'<div class="und">Changes undone</div>':(srv.lastAssistant&&srv.lastAssistant.id===m.id?'<button class="ghost sm" data-chatundo>Undo these changes</button>':'')}</div>`).join('');
+  if(chatPending)h+=`<div class="msg u">${esc(chatPending)}</div><div class="msg a think">Thinking…</div>`;
+  if(chatErr)h+=`<div class="msg a err">${esc(chatErr)}</div>`;
+  box.innerHTML=h;
+}
+async function sendChat(text){
+  text=String(text||'').trim();if(!text||chatBusy||!srv)return;
+  chatBusy=true;chatErr=null;chatPending=text;$('chatIn').value='';$('chatSend').disabled=true;renderChat();toBottom();
+  try{
+    let next;
+    if(SA){
+      if(!getKey())throw new Error('Add your Anthropic API key in the box above first.');
+      next=(await Assistant.handle(()=>srv,text,today,runs.map(r=>({id:r.id,date:r.date,mi:r.mi,sec:r.sec,hr:r.hr})),askClaude)).state;
+    }else{
+      const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json','X-HM':'1'},body:JSON.stringify({message:text})});
+      const j=await r.json();
+      if(!r.ok)throw new Error(j.error||'Something went wrong.');
+      next=j.state;
+    }
+    chatPending=null;adopt(next);if(SA)persistLocal();render();
+  }catch(e){chatPending=null;chatErr=e.message||'Something went wrong.'}
+  chatBusy=false;$('chatSend').disabled=false;renderChat();toBottom();
+}
+$('chatForm').addEventListener('submit',e=>{e.preventDefault();sendChat($('chatIn').value)});
+document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-chip]');if(c){sendChat(c.dataset.chip);return}
+  if(e.target.closest('[data-chatundo]')&&SA&&srv&&srv.lastAssistant){
+    const cur=srv,next=Assistant.undo(cur,cur.lastAssistant.prev);
+    next.chat=(cur.chat||[]).map(m=>m.id===cur.lastAssistant.id?{...m,undone:true}:m);next.lastAssistant=null;
+    adopt(next);persistLocal();render();return;
+  }
+  if(e.target.closest('[data-chatundo]')&&srv&&!SA){
+    try{const r=await fetch('/api/assistant/undo',{method:'POST',headers:{'X-HM':'1'}});const j=await r.json();if(r.ok){adopt(j.state);render()}else{chatErr=j.error;renderChat()}}catch(x){}
+  }
+});
+document.addEventListener('click',e=>{
+  if(!srv)return;
+  const u=e.target.closest('[data-undo]'),ac=e.target.closest('[data-acc]'),di=e.target.closest('[data-dis]');
+  if(u){const h=srv.paceHistory.find(x=>x.date===u.dataset.undo&&x.source==='auto'&&!x.undone);if(!h)return;
+    h.undone=true;for(const c of h.changes)state.paces[c.k]=c.from;
+    srv.paceHistory.push({date:today,source:'undo',paces:{...state.paces},changes:h.changes.map(c=>({k:c.k,from:c.to,to:c.from}))});save();render()}
+  if(ac||di){const id=(ac||di).dataset.acc||(ac||di).dataset.dis,p=srv.proposals.find(x=>x.id===id);if(!p)return;
+    if(ac){
+      if(p.type==='move'){if(p.to===PL.find(x=>x.id===p.workoutId)?.orig)delete state.moves[p.workoutId];else state.moves[p.workoutId]=p.to}
+      if(p.type==='slower-pace'){const ch=p.changes.map(c=>({k:c.k,from:state.paces[c.k],to:c.to}));for(const c of ch)state.paces[c.k]=c.to;srv.paceHistory.push({date:today,source:'manual',paces:{...state.paces},changes:ch})}
+    }
+    srv.proposals=srv.proposals.filter(x=>x.id!==id);save();render()}
+});
+
+// ---------- Strava ----------
+function norm(a){
+  const t=String(a.sport_type||a.type||'');
+  if(!/run/i.test(t))return null;
+  const ds=String(a.start_local||a.start_date_local||a.start_date||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))return null;
+  const sm=a.summary||a;
+  const m=Number(sm.distance||0), sec=Number(sm.moving_time||sm.elapsed_time||0);
+  return{id:String(a.id||''),date:ds,name:String(a.name||'Run'),mi:Math.round(m/1609.344*100)/100,sec,hr:Number(sm.avg_hr||sm.average_heartrate)||null,tmc:!!(a.trainer||(Array.isArray(a.start_latlng)&&!a.start_latlng.length&&Number(a.total_elevation_gain)===0))};
+}
+function parse(r){
+  let p=r?.payload;
+  if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p=null}}
+  if(!p||!Array.isArray(p.activities)){
+    for(const b of (r?.result?.content||r?.content||[]))if(b.type==='text'){try{const j=JSON.parse(b.text);if(Array.isArray(j.activities)){p=j;break}}catch(e){}}
+  }
+  return p||{activities:[]};
+}
+async function sync(){
+  if(SA)return stravaSync(true);
+  const btn=$('sync'); btn.disabled=true; $('status').textContent='Connecting to Strava…';
+  try{
+    const mcp=await window.claude?.use?.('mcp');
+    if(!mcp){$('status').textContent=LOCAL?'To refresh, ask Claude Code to "sync Strava", then reload this page.':'Strava isn\'t reachable from this view. Open the page in Claude with the Strava connector connected.';return}
+    let raw=[], cursor=null;
+    for(let page=0;page<10;page++){
+      const args={range_start:START+'T00:00:00',first:100,ordering:'StartDateLocalAsc'};
+      if(cursor)args.after=cursor;
+      const p=parse(await mcp.callTool('Strava','list_activities',args));
+      raw=raw.concat(p.activities||[]);
+      if(!p.has_next_page||!p.end_cursor)break;
+      cursor=p.end_cursor;
+    }
+    const got=raw.map(norm).filter(Boolean).filter(r=>r.date>=START);
+    runs=got;
+    const at=new Date().toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    try{localStorage.setItem('hm-strava-cache',JSON.stringify({runs,at}))}catch(e){}
+    $('status').textContent=got.length?`Synced ${got.length} runs from Strava · ${at}`:'Strava answered but returned no runs since Dec 14.';
+    render();
+  }catch(e){
+    const code=e?.code||'';
+    $('status').innerHTML='<span class="err"></span>';
+    $('status').firstChild.textContent=code==='server_not_connected'?'Strava isn\'t connected yet. Connect it in Claude under Settings, Connectors, then sync again.':'Strava sync failed'+(code?' ('+code+')':'')+'. Try again in a moment.';
+  }finally{btn.disabled=false}
+}
+$('sync').addEventListener('click',sync);
+render();
+if(!SA)$('status').textContent=LOCAL?'Synced '+source.slice(6):source==='none'?'Open this page through node server.js to sync Strava.':'Last Strava sync: '+source.slice(6);
+}
+</script>
+</body>
+</html>
