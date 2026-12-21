@@ -102,6 +102,15 @@ dialog h4{font:700 16px Archivo,sans-serif;margin:18px 0 8px}
 .steps .nt{display:block;font-size:13px;color:var(--mute)}
 .tip{background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px}
 .donebox{font-size:14px;font-weight:600;color:var(--ok)}
+.rrun{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.rrun:first-child{border-top:0;margin-top:6px;padding-top:0}
+.rrun h4{margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rstats{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;text-align:center}
+.rstats span{display:block;font-size:13px;color:var(--mute)}.rstats b{display:block;font:700 22px/1.2 Archivo,sans-serif}.rstats small{display:block;font-size:12px;color:var(--mute)}
+.rchart{width:100%;height:auto;display:block;margin-top:8px}
+.rchart text{fill:var(--mute);font:11px Inter,sans-serif}.rchart .g{stroke:var(--line);stroke-width:1}
+.zrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.zrow .bar2{height:14px;background:var(--card);border-radius:3px;position:relative}.zrow .bar2 i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.zrow em{font-style:normal;color:var(--mute);font-size:12px}.rnote{color:var(--mute);font-size:13px;margin:8px 0 0}
 .move{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .move label{font-weight:600}
 .move input{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -302,6 +311,7 @@ ol.how{padding-left:20px;font-size:14px;color:var(--mute)}.tmin{width:6.5em!impo
 <div id="cbBox" hidden><h2>Strava</h2><p id="cbText"></p><div class="fld"><input id="cbCode" readonly aria-label="Strava code"></div><div class="row"><button id="cbCopy">Copy code</button><button id="cbClose" class="ghost" style="color:var(--ink);border-color:var(--line)">Close</button></div></div>
 <dialog id="dlg">
   <div class="dhead"><div><p class="dk" id="dKind"></p><h3 id="dTitle"></h3><p class="dm" id="dMeta"></p></div><div class="dact"><button class="ghost sm" id="dReset" hidden>Back to original day</button><button class="ghost sm" id="dRemove">Remove</button><button class="x" id="dClose" aria-label="Close">×</button></div></div>
+  <div id="dRuns"></div>
   <div class="pacebox" id="dPace"></div>
   <div id="dStepsBox">
   <h4>How to run it</h4>
@@ -530,6 +540,46 @@ function renderPaces(){
 
 // ---------- dialog ----------
 let openId=null;
+// ---------- run details (heart rate chart and zones, from Strava) ----------
+const ZCOL={1:'#8da3b3',2:'#58b05b',3:'#e8c230',4:'#f08a2b',5:'#d9382b'};
+const detFail={};
+async function loadDetail(id){
+  srv.details=srv.details||{};if(srv.details[id])return;
+  const d=await sget('/activities/'+id);
+  const st=await sget('/activities/'+id+'/streams?keys=time,heartrate&key_by_type=true');
+  const t=(st.time&&st.time.data)||[],h=(st.heartrate&&st.heartrate.data)||[],n=Math.min(t.length,h.length);
+  const out={maxHr:d.max_heartrate||null,cal:d.calories||null,pts:[],hist:{}};
+  if(n>2){const tot=t[n-1]||1,step=Math.max(1,Math.floor(n/100));
+    for(let i=0;i<n;i+=step)out.pts.push([Math.round(t[i]/tot*1000)/1000,Math.round(h[i])]);
+    for(let i=0;i<n-1;i++){const dt=Math.min(t[i+1]-t[i],10),k=Math.round(h[i]);out.hist[k]=(out.hist[k]||0)+dt}}
+  srv.details[id]=out;
+  const ks=Object.keys(srv.details);if(ks.length>60)for(const k of ks.slice(0,ks.length-60))delete srv.details[k];
+  persistLocal();
+}
+function runBlock(r,det,single){
+  const off=OFF(),hr=r.hr?r.hr-off:null,mx=det&&det.maxHr?det.maxHr-off:null;
+  const cell=(l,v,sub)=>`<div><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  let h=`<div class="rrun"><h4><span>${single?'Your run':'Run'}</span>${SA?`<button class="ghost sm" data-editrun="${esc(r.id)}">Edit run</button>`:''}</h4><div class="rstats">`+
+    cell('Distance',r2(r.mi)+' mi',r.tm?'treadmill':'')+cell('Avg pace',r.sec?pace(r.mi,r.sec):'–')+cell('Moving time',r.sec?hms(r.sec):'–')+
+    cell('Calories',det&&det.cal?Math.round(det.cal)+' Cal':'–')+cell('Avg heart rate',hr?hr+' bpm':'–',r.hr?`watch shows ${r.hr}`:'')+cell('Max heart rate',mx?mx+' bpm':'–',det&&det.maxHr?`watch shows ${det.maxHr}`:'')+'</div>';
+  if(det&&det.pts&&det.pts.length>2){
+    // heart rate chart: x = distance (scaled from time so a treadmill's wrong watch distance does not matter), y = real bpm
+    const W=320,H=170,L=34,B=22,T=8,R=6,vals=det.pts.map(p=>p[1]-off),lo=Math.floor((Math.min(...vals)-4)/10)*10,hi=Math.ceil((Math.max(...vals)+2)/10)*10;
+    const X=f=>L+f*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+    let g='';for(let v=lo;v<=hi;v+=10)g+=`<line class="g" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-4}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+    const stepMi=r.mi>=6?2:r.mi>=2.5?1:0.5;for(let m=stepMi;m<r.mi;m+=stepMi)g+=`<text x="${X(m/r.mi)}" y="${H-6}" text-anchor="middle">${m%1?m.toFixed(1):m} mi</text>`;
+    const pts=det.pts.map(p=>`${X(p[0]).toFixed(1)},${Y(p[1]-off).toFixed(1)}`);
+    h+=`<h4 style="margin-top:16px">Heart rate</h4><svg class="rchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Heart rate over the run, between ${Math.min(...vals)} and ${Math.max(...vals)} bpm">${g}<polygon fill="#e8484a" points="${X(0)},${Y(lo)} ${pts.join(' ')} ${X(1)},${Y(lo)}"/></svg>`;
+    // time in each zone, using real heart rate
+    const Z=ZONES(),secs=Z.map(()=>0);let tot=0;
+    for(const[k,sc]of Object.entries(det.hist)){const real=+k-off;let zi=Z.findIndex(z=>real>=z.min&&(z.max==null||real<=z.max));if(zi<0)zi=real<Z[0].min?0:Z.length-1;secs[zi]+=sc;tot+=sc}
+    if(tot){const mxs=Math.max(...secs);
+      h+=`<h4 style="margin-top:16px">Heart rate zones</h4>`+Z.map((z,i)=>({z,i})).reverse().map(({z,i})=>`<div class="zrow"><b>Z${z.z}</b><div class="bar2"><i style="width:${secs[i]/mxs*100}%;background:${ZCOL[z.z]||'#888'}"></i></div><span>${Math.round(secs[i]/tot*100)}% · ${hms(secs[i])}<br><em>${z.max==null?'> '+(z.min-1):z.min===0?'< '+(z.max+1):z.min+'–'+z.max} bpm</em></span></div>`).join('')}
+  }else if(SA&&/^\d+$/.test(r.id)){
+    h+=detFail[r.id]?`<p class="rnote">Could not load the heart rate chart: ${esc(detFail[r.id])}</p>`:sload().refresh?'<p class="rnote">Loading heart rate from Strava…</p>':'<p class="rnote">Connect Strava in Settings to see the heart rate chart and zones.</p>';
+  }
+  return h+'</div>';
+}
 function fillDialog(id){
   const w=items().find(x=>x.id===id); if(!w)return;
   const rc=recipe(w);
@@ -556,8 +606,10 @@ function fillDialog(id){
   $('dTip').textContent=rc.tip||'';$('dTip').hidden=!rc.tip;
   $('dStepsBox').hidden=rc.steps.length<=1&&!rc.tip;
   const rl=(byDate()[w.date]||[]);
-  if(rl.length&&!w.removed){const got=rl.reduce((a,r)=>a+r.mi,0),sec=rl.reduce((a,r)=>a+(r.sec||0),0);$('dDone').innerHTML='<p class="donebox"></p>';$('dDone').firstChild.textContent='On Strava that day: '+got.toFixed(2)+' mi'+(sec?' in '+dur(sec)+', '+pace(got,sec):'')+(hrReal(rl)!=null?', heart rate '+hrReal(rl)+' bpm':'')+(rl.some(r=>r.tm)?' (treadmill pace)':'')+'.'}
-  else $('dDone').innerHTML='';
+  if(rl.length&&!w.removed){
+    $('dRuns').innerHTML=rl.map(r=>runBlock(r,srv&&srv.details&&srv.details[r.id],rl.length===1)).join('');$('dDone').innerHTML='';
+    if(SA&&sload().refresh)for(const r of rl)if(/^\d+$/.test(r.id)&&!(srv.details||{})[r.id]&&!detFail[r.id]){detFail[r.id]='';loadDetail(r.id).then(()=>{delete detFail[r.id];if(openId===id)fillDialog(id)}).catch(e=>{detFail[r.id]=e.message||'Strava error';if(openId===id)fillDialog(id)})}
+  }else $('dRuns').innerHTML='';
   $('dRemove').textContent=w.removed?'Put back in plan':'Remove';
   $('dReset').hidden=w.date===w.orig;
 
