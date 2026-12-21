@@ -22,7 +22,7 @@ h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
 header{background:var(--band);color:#fff;padding:calc(28px + var(--top)) 0 32px}
 @media (display-mode:standalone),(display-mode:fullscreen){:root{--top:max(env(safe-area-inset-top),59px)}}
 html.sa-app{--top:max(env(safe-area-inset-top),59px)}
-@media(max-width:600px){:root,html.sa-app{--top:max(env(safe-area-inset-top),76px)}}
+@media(max-width:600px){:root,html.sa-app{--top:max(env(safe-area-inset-top),76px)}header{padding-top:max(calc(28px + var(--top)),110px)}}
 body.nohead main{padding-top:calc(14px + var(--top))}
 header h1{font-size:clamp(32px,6vw,52px);font-weight:800}
 header p{margin:8px 0 0;color:#cfe3d8;max-width:62ch}
@@ -842,11 +842,11 @@ function startStandalone(){
   d={...freshSrv(),...d};
   adopt(d);
   $('logRun').hidden=false;$('dataBox').hidden=false;$('navSettings').hidden=false;$('cbDomain').textContent=location.hostname;
-  $('status').textContent='Saved on this phone only.';
+  $('status').textContent='Saved on this phone only. · app v7';
   autoPaces();render();handleCallback();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sload().refresh&&Date.now()-(srv.stravaSync||0)>30*60e3)stravaSync(false)});
   if(sload().refresh&&Date.now()-(srv.stravaSync||0)>30*60e3)stravaSync(false);
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js?v=7',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 }
 function autoPaces(){
   if(!SA||!window.PaceCore)return;
